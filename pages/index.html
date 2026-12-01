@@ -105,7 +105,7 @@
             <div class="saved-label" id="saved-title">saved with FCR</div>
           </aside>
           <h1 id="intro-title" class="reveal-1"><span>The security you trust.</span><span>The speed you need.</span></h1>
-          <p class="reveal-2">Accept deposits and messages from Ethereum in <strong>as little as {{site.timing.fcrMinimumSeconds}} seconds</strong>, backed by its validator set.</p>
+          <p class="reveal-2">Accept deposits and messages from Ethereum in <strong>as little as {{site.timing.fcrMinimumSeconds}} seconds</strong><span class="intro-sub-more">, backed by its validator set</span>.</p>
         </div>
         <div class="intro-foot">
           <a class="intro-next" href="#for-you">See what changes for you
@@ -211,6 +211,13 @@
       </nav>
     </div>
     <div class="footer-mark-wrap">
+      <!-- The way into the F+C+R game, hinted beside the big FCR (Julian, 1 Dec 2026: make the easter egg a bit
+           more obvious). footer-mark.js places it, trigger.js shows it once the game can start; touch screens
+           get the tap version (base.css). -->
+      <p class="footer-egg" data-footer-egg hidden>
+        <span class="egg-keys"><span class="egg-psst">Psst…</span> hold <kbd>F</kbd> + <kbd>C</kbd> + <kbd>R</kbd><span class="egg-why"> to drive a real deposit across the bridge</span>.</span>
+        <span class="egg-touch"><span class="egg-psst">Psst…</span> tap FCR three times<span class="egg-why"> to drive a real deposit across the bridge</span>.</span>
+      </p>
       <a class="wordmark footer-mark" href="/" aria-label="FCR, Fast Confirmation Rule: home" data-footer-mark>
         <span class="wordmark-fcr">FCR</span><span class="wordmark-sub">Fast Confirmation Rule</span>
       </a>

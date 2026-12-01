@@ -70,14 +70,22 @@
 }
 .intro-titles h1 { margin: 0; font-size: clamp(2.6rem, 7.2vw, 6rem); line-height: 1; font-weight: 900; letter-spacing: -.03em; text-wrap: balance; }
 .intro-titles h1 span { display: block; }
-/* Phones: each sentence takes two lines anyway, so set them larger and part them with a gap, so the
-   two read as two statements rather than four lines of one. 14.5vw keeps "The security" on one line. */
+/* Phones: one line per sentence, as on wider screens. Four lines of big type were too much on a phone
+   (Julian, 1 Dec 2026), so the size follows the width: "The security you trust." is about 10.3em wide in
+   San Francisco at this weight, and 11 leaves room for wider system fonts. 60px is the frame and the
+   padding on both sides. If a font is wider still, a sentence wraps, balanced, onto two lines. */
 @media (max-width: 600px) {
-  .intro-titles h1 { font-size: clamp(2.6rem, 14.5vw, 3.75rem); }
-  .intro-titles h1 span + span { margin-top: .3em; }
+  .intro-titles h1 { font-size: min(calc((100vw - 60px) / 11), 2.6rem); line-height: 1.08; }
 }
 .intro-titles p { margin: .4rem 0 0; max-width: 46rem; font-size: clamp(1.05rem, 1.7vw, 1.4rem); line-height: 1.45; font-weight: 500; color: var(--text); text-wrap: balance; }
 .intro-titles p strong { color: var(--accent-ink); font-weight: 800; font-size: 1.25em; white-space: nowrap; }
+/* Phones: the subhead in two lines instead of three. Its last clause, ", backed by its validator set",
+   shows from 601px; on phones the tagline's "The security you trust." carries it (Julian, 1 Dec 2026). */
+@media (max-width: 600px) {
+  .intro-titles p { font-size: 1rem; }
+  .intro-titles p strong { font-size: 1.15em; }
+  .intro-sub-more { display: none; }
+}
 .intro-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; margin-top: 1rem; }
 
 .intro-counter {
