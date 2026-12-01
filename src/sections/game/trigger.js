@@ -1,7 +1,7 @@
 // The way into the easter egg: hold F, C and R together (or tap an FCR wordmark three times on
-// a touch screen; the footer hints at both). The game (about 17 KB compressed) is fetched quietly
-// once the page is idle, so it opens without a download; with Save-Data on it waits until someone
-// finds it.
+// a touch screen). A line in the hero and one in the footer hint at it. The game (about 17 KB
+// compressed) is fetched quietly once the page is idle, so it opens without a download; with
+// Save-Data on it waits until someone finds it.
 const KEYS = ['f', 'c', 'r']
 const loadGame = () => import('./game.js')
 
@@ -61,6 +61,6 @@ export function mountGameTrigger() {
       }, 600)
     })
   }
-  // The hint in the footer, now that the game can start (without JavaScript it couldn't).
-  document.querySelector('[data-footer-egg]')?.removeAttribute('hidden')
+  // The hints in the hero and the footer, now that the game can start (without JavaScript it couldn't).
+  for (const hint of document.querySelectorAll('[data-intro-egg], [data-footer-egg]')) hint.removeAttribute('hidden')
 }

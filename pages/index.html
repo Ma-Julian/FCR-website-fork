@@ -107,6 +107,13 @@
           <h1 id="intro-title" class="reveal-1"><span>The security you trust.</span><span>The speed you need.</span></h1>
           <p class="reveal-2">Accept deposits and messages from Ethereum in <strong>as little as {{site.timing.fcrMinimumSeconds}} seconds</strong><span class="intro-sub-more">, backed by its validator set</span>.</p>
         </div>
+        <!-- The way into the F+C+R game, hinted in the hero (Julian, 1 Dec 2026): under the FCR logo on wider
+             screens, centred above "See what changes for you" on phones (intro.css). trigger.js shows it once the
+             game can start; touch screens get the tap version (base.css). -->
+        <p class="intro-egg" data-intro-egg hidden>
+          <span class="egg-keys"><span class="egg-psst">Psst…</span> press <kbd>F</kbd> + <kbd>C</kbd> + <kbd>R</kbd></span>
+          <span class="egg-touch"><span class="egg-psst">Psst…</span> tap the FCR logo three times</span>
+        </p>
         <div class="intro-foot">
           <a class="intro-next" href="#for-you">See what changes for you
             <!-- Carbon arrow--down (@carbon/icons), inline so it shows before scripts run; outlined one weight up like the rest (src/lib/icons.js). --><svg width="20" height="20" viewBox="0 0 32 32" fill="currentColor" stroke="currentColor" stroke-width=".5" stroke-miterlimit="10" aria-hidden="true" focusable="false"><path d="M24.59 16.59 17 24.17 17 4 15 4 15 24.17 7.41 16.59 6 18 16 28 26 18 24.59 16.59z"/></svg></a>
@@ -215,7 +222,7 @@
            more obvious). footer-mark.js places it, trigger.js shows it once the game can start; touch screens
            get the tap version (base.css). -->
       <p class="footer-egg" data-footer-egg hidden>
-        <span class="egg-keys"><span class="egg-psst">Psst…</span> hold <kbd>F</kbd> + <kbd>C</kbd> + <kbd>R</kbd><span class="egg-why"> to drive a real deposit across the bridge</span>.</span>
+        <span class="egg-keys"><span class="egg-psst">Psst…</span> press <kbd>F</kbd> + <kbd>C</kbd> + <kbd>R</kbd><span class="egg-why"> to drive a real deposit across the bridge</span>.</span>
         <span class="egg-touch"><span class="egg-psst">Psst…</span> tap FCR three times<span class="egg-why"> to drive a real deposit across the bridge</span>.</span>
       </p>
       <a class="wordmark footer-mark" href="/" aria-label="FCR, Fast Confirmation Rule: home" data-footer-mark>

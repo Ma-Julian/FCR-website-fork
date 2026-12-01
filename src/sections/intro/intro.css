@@ -108,6 +108,13 @@
 @keyframes intro-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(8px); } }
 @media (prefers-reduced-motion: reduce) { .intro-next svg { animation: none; } }
 
+/* The hint at the F+C+R game (index.html; trigger.js unhides it). Wider screens: under the FCR logo, at the
+   header's padding. Phones: centred above "See what changes for you", whose link and arrow stand 61px tall. */
+.intro-egg { position: absolute; top: calc(var(--header-h) - 6px); left: max(24px, env(safe-area-inset-left, 0px)); margin: 0; font-size: .875rem; line-height: 1.5; color: var(--muted); }
+@media (max-width: 600px) {
+  .intro-egg { top: auto; left: 16px; right: 16px; bottom: calc(max(16px, env(safe-area-inset-bottom, 0px)) + 61px + 8px); text-align: center; }
+}
+
 /* ---------- the sequence (classes set by intro.js) ---------- */
 @keyframes intro-black { from { opacity: 1 } to { opacity: 0 } }
 @keyframes intro-in { from { opacity: 0 } to { opacity: 1 } }
@@ -131,6 +138,7 @@
 .intro.is-playing .reveal-1 { animation: intro-reveal .7s cubic-bezier(.2, .8, .2, 1) 2.55s both; }
 .intro.is-playing .reveal-2 { animation: intro-reveal .7s cubic-bezier(.2, .8, .2, 1) 2.8s both; }
 .intro.is-playing .intro-foot { animation: intro-in .6s ease-out 3.4s both; }
+.intro.is-playing .intro-egg { animation: intro-in .6s ease-out 3.6s both; }
 .intro.is-paused * { animation-play-state: paused !important; }
 .intro.is-still .intro-dim, .intro.is-still .intro-foot { opacity: 1; }
 .intro.is-still .intro-counter { display: none; }

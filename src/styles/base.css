@@ -187,9 +187,10 @@ a:hover { color: var(--accent-ink-hi); }
 .footer-egg { position: absolute; left: var(--egg-x, 0); top: var(--egg-y, 0); max-width: var(--egg-w, none); margin: 0; transform: translateY(-100%);
   font-size: .9rem; line-height: 1.5; color: var(--muted); text-wrap: pretty; pointer-events: none; }
 .egg-psst { color: var(--accent-ink); font-weight: 700; }
-.footer-egg kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 1.8em; height: 1.8em; padding: 0 .4em; margin-inline: .1em;
+:is(.footer-egg, .intro-egg) kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 1.8em; height: 1.8em; padding: 0 .4em; margin-inline: .1em;
   border: 1px solid var(--line-strong); border-bottom-width: 3px; border-radius: 6px; background: var(--surface); color: var(--text); font: 700 .8rem/1 var(--font); vertical-align: .05em; }
 .egg-touch { display: none; }
+/* Both hints (the hero's too, intro.css): keys where there is a keyboard, taps on touch screens. */
 @media (hover: none) and (pointer: coarse) { .egg-keys { display: none; } .egg-touch { display: inline; } }
 @media (max-width: 900px) { .egg-why { display: none; } }
 @media (max-width: 600px) { .footer-egg { transform: translateY(-50%); font-size: .875rem; line-height: 1.4; } }
