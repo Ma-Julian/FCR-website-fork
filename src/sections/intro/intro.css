@@ -34,16 +34,18 @@
    the deck, with the logo sliding inside it and fading in from the haze. */
 .br-eth { position: absolute; left: 0; top: 0; overflow: hidden; transform-origin: 50% 0; transform-style: flat; }
 .br-eth-mark { position: absolute; top: 0; max-width: none; fill: #CFC9BD; opacity: var(--fog, 1); will-change: transform; }
-/* The orange girders along both sides of the road. Flat, not the world's preserve-3d: with it, Chrome drawing without a
-   graphics card (hardware acceleration off, or a headless screenshot such as the share image) leaves them out. */
-.br-girder { position: absolute; left: 0; top: 0; width: 8000px; height: 58px; transform-origin: 0 0; transform-style: flat; background: linear-gradient(180deg, #F05F36 0 30px, #E5532A 30px 58px); }
 /* Distance haze: intro's bridge-world.js sets --fog per moving carrier; only flat leaves take it. */
 .br-tower, .br-post, .br-beam, .br-sign { opacity: var(--fog, 1); }
 
+/* The legs stand on the girders (drawn on the cables' canvas, bridge-world.js). They used to reach 300 px under the road,
+   and their inner halves, which stand on the road, showed below the girders. Now each half ends inside the girders' band,
+   seen from the intro's camera and from the game's higher one: the half on the road side (x ±288 to ±325) at the girders'
+   top (1170 px down the leg), the outer half at the road (1200). Cut by the clip path only, with the taper they had: an
+   element ending on the road's plane loses its lower part in Chrome without a graphics card, one crossing it doesn't. */
 .br-tower { position: absolute; left: -364px; top: -1100px; width: 728px; height: 1500px; }
-.br-leg { position: absolute; top: 0; width: 78px; height: 1500px; clip-path: polygon(14% 0, 86% 0, 100% 100%, 0 100%); background: #F05F36; }
-.br-leg-l { left: 0; }
-.br-leg-r { right: 0; }
+.br-leg { position: absolute; top: 0; width: 78px; height: 1500px; background: #F05F36; }
+.br-leg-l { left: 0; clip-path: polygon(14% 0, 86% 0, 96.92% 1170px, 50% 1170px, 50% 1200px, 2.8% 1200px); }
+.br-leg-r { right: 0; clip-path: polygon(14% 0, 86% 0, 97.2% 1200px, 50% 1200px, 50% 1170px, 3.08% 1170px); }
 .br-saddle { position: absolute; top: -52px; width: 70px; height: 56px; border-radius: 30px 30px 4px 4px; background: #E5532A; }
 .br-strut { position: absolute; left: 68px; right: 68px; background: #E5532A; }
 

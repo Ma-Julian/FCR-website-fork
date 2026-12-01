@@ -3,7 +3,8 @@
 // lanes and signs are generated ahead of the camera on a random schedule and removed once
 // passed. The main cables and suspenders are drawn on one canvas behind the 3D scene with
 // the same perspective, because as page elements they were ~400 separately composited
-// layers and most of the cost of every frame.
+// layers and most of the cost of every frame. The girders are drawn there too: as 3D planes
+// they crossed the towers' legs, and Chrome without a graphics card sorted those wrongly.
 
 export const SPAN = 2550 // tower to tower
 const N = 16 // suspenders per span
@@ -45,9 +46,10 @@ function setFog(el, r, fogAt) {
   if (el._fog !== f) { el._fog = f; el.style.setProperty('--fog', f) }
 }
 const PLANE_X = 325 // cable / suspender / girder plane
-const DECK_TOP = 70
+const DECK_TOP = 70 // the girders' top edge, where the suspenders end
+const ROAD_Y = 100 // the road's surface (the deck plane)
 const CABLE_W = 10, SUSP_W = 3 // thickness in world px
-const CABLE = '#F05F36', SUSP = '#F05F36' // drawn on a canvas, so not from CSS: the site's orange
+const CABLE = '#F05F36', SUSP = '#F05F36', GIRDER = '#F05F36' // drawn on a canvas, so not from CSS: the site's orange
 const PERSPECTIVE = 700, ORIGIN_Y = 0.42 // .br-cam's perspective and perspective-origin
 const DASH = 600 // lane-dash pattern repeat (see .br-dash)
 export const EDGES = [-325, -217, -108, 0, 108, 217, 325] // lane edges, left to right
@@ -108,7 +110,6 @@ export function createWorld(container, { destinations, routes, rng = Math.random
   if (logoAt !== null) {
     html += `<div class="br-eth" style="width:${2 * PLANE_X}px;height:${far + near}px;transform:translate3d(${-PLANE_X}px,99.2px,${near}px) rotateX(-90deg)">${ETH.svg}</div>`
   }
-  for (const x of [-PLANE_X, PLANE_X]) html += `<div class="br-girder" style="width:${far + 220 + near}px;transform:translate3d(${x}px,70px,${near}px) rotateY(90deg)"></div>`
 
   // ---- pooled towers ----
   const pool = [] // { el, base }
@@ -119,7 +120,7 @@ export function createWorld(container, { destinations, routes, rng = Math.random
   const dashes = [...container.querySelectorAll('.br-dash')].map((el) => ({ el, base: el.style.transform }))
   const layer = container.querySelector('.br-features')
   const eth = container.querySelector('.br-eth-mark')
-  const cables = createCables(container, Math.max(NEAR, nearDrawn), { cable: CABLE, susp: SUSP, far, fogAt })
+  const cables = createCables(container, Math.max(NEAR, nearDrawn), { cable: CABLE, susp: SUSP, girder: GIRDER, far, fogAt, near, deckFar: far + 220 })
   const fogMask = fogMaskFor(far, fogAt)
 
   // ---- random schedule of lanes and signs, on mid-span gantry slots ----
@@ -279,7 +280,7 @@ const ETH = ethLogo()
 // Points are projected with the same math the browser uses for the page elements: the camera
 // (.br-cam) has perspective PERSPECTIVE with its origin at (50%, 42%) of the scene, where the
 // world element also sits, and the world is offset by the translate3d in its inline transform.
-function createCables(worldEl, rMin, { cable, susp, far, fogAt }) {
+function createCables(worldEl, rMin, { cable, susp, girder, far, fogAt, near, deckFar }) {
   const cam = worldEl.parentElement
   const host = cam.parentElement
   let canvas = host.querySelector(':scope > .br-cables')
@@ -354,6 +355,18 @@ function createCables(worldEl, rMin, { cable, susp, far, fogAt }) {
           ctx.fill()
         }
         ua = ub; ra = rb; ya = yb
+      }
+      // girder: the strip of its face that shows above the road, from as near as the deck reaches to where the deck
+      // ends, without haze, like the deck. The towers' legs, the gantry posts and everything on the road are drawn
+      // over it, which is right: they stand in front of it, or (the legs' outer halves) are the same orange.
+      const rN = Math.max(-near, tz - PERSPECTIVE + 2) // not behind the eye
+      const g = [pt(DECK_TOP, rN), pt(DECK_TOP, deckFar), pt(ROAD_Y, deckFar), pt(ROAD_Y, rN)]
+      if (g.every(Boolean)) {
+        ctx.globalAlpha = 1
+        ctx.fillStyle = girder
+        ctx.beginPath()
+        ctx.moveTo(g[0][0], g[0][1]); ctx.lineTo(g[1][0], g[1][1]); ctx.lineTo(g[2][0], g[2][1]); ctx.lineTo(g[3][0], g[3][1])
+        ctx.fill()
       }
     }
     ctx.globalAlpha = 1
