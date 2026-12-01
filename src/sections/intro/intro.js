@@ -12,8 +12,8 @@ const CRUISE = 1
 const V_CRUISE = V_RUSH * CRUISE
 const SLOW_FROM = 2.05, SLOW_FOR = 1.1 // seconds
 const COUNT_FROM = 0.3, COUNT_FOR = 1.75
-// The Ethereum logo painted across the road is seen as drawn at this moment, while the counter climbs;
-// then the car drives over it.
+// The first Ethereum logo outlined on the road is seen as drawn at this moment, while the counter climbs;
+// then the car drives over it. More follow now and then (bridge-world.js).
 const LOGO_AT = 1.6 // seconds
 
 // Distance travelled after t seconds under the speed profile (closed form, so replays and

@@ -13,25 +13,25 @@ const FAR = 7130 // draw distance: three spans from NEAR (a world can ask for a 
 const FOG_FROM = 4200 // beyond this distance things fade into the haze, gone at FAR
 const TAPER = 900 // a project lane fades in and out over this length, like a lane opening or merging
 
-// The Ethereum logo, painted across the road once: ethereum.org's diamond (eth-diamond-black.svg), one
-// colour with its facets told apart by opacity (the colour and how strongly it covers are in intro.css).
-// Its paths overlap, so here they are split into the six facets you see, each with the opacity the
-// overlap gives. Points are in the logo's own box, top point at 0.
+// The Ethereum logo, outlined across the road in the lane lines' paint, now and then: ethereum.org's
+// diamond (eth-diamond-black.svg) drawn as the edges of its facets. Points are in the logo's own box
+// (ETH_BOX, top point at 0); lines join them.
 const ETH_BOX = [1080, 1758.8]
-const ETH_FACETS = [
-  [0.45, [[540, 0], [0, 895.7], [540, 650.3]]], // upper left
-  [0.78, [[0, 895.7], [540, 1214.8], [540, 650.3]]], // inner left
-  [0.8, [[540, 0], [540, 650.3], [1080, 895.7]]], // upper right
-  [0.92, [[540, 650.3], [540, 1214.8], [1080, 895.7]]], // inner right
-  [0.45, [[0, 998.1], [540, 1758.8], [540, 1317]]], // lower left
-  [0.8, [[540, 1317], [540, 1758.8], [1080, 998.1]]], // lower right
+const ETH_POINTS = {
+  top: [540, 0], left: [0, 895.7], right: [1080, 895.7], middle: [540, 650.3], base: [540, 1214.8], // upper part
+  chevronLeft: [0, 998.1], chevronRight: [1080, 998.1], chevronTop: [540, 1317], tip: [540, 1758.8], // lower part
+}
+const ETH_LINES = [
+  ['top', 'left'], ['left', 'base'], ['base', 'right'], ['right', 'top'], ['left', 'middle'], ['middle', 'right'], ['top', 'base'],
+  ['chevronLeft', 'tip'], ['tip', 'chevronRight'], ['chevronRight', 'chevronTop'], ['chevronTop', 'chevronLeft'], ['chevronTop', 'tip'],
 ]
 // The intro's camera rides so low that a logo laid on the road to scale looks like a spike pointing at
 // you: its near end shows far bigger than its far end. So it is drawn the way the camera should see it at
 // one moment, with its bottom point ETH_FROM ahead and its top point ETH_TO ahead, and mapped back onto
 // the road (where it is long and narrows away from the camera). From that spot it is the logo across the
-// road (ETH_W of the deck's 650), as tall as the low angle allows; then the camera drives over it.
-const ETH_W = 560, ETH_FROM = -311, ETH_TO = 1050
+// road (ETH_W of the deck's 650), as tall as the low angle allows; then the camera drives over it. Its
+// lines are as wide as the lane lines (ETH_LINE) look at the same depth. The next one is ETH_EVERY on.
+const ETH_W = 560, ETH_FROM = -311, ETH_TO = 1050, ETH_LINE = 6, ETH_EVERY = 6 * SPAN
 
 const smooth = (x) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t) }
 // 1 up close, easing to 0 at the draw distance, so nothing pops in at the horizon. With a shorter
@@ -91,8 +91,9 @@ function plane(cls, x, w, y, bg, near, far) {
 // the game draw them as near as the deck reaches, so they run off the screen's edges with it.
 // `spans` is how many spans ahead are drawn: 3 by default, or 2 for a lighter scene (phones), where
 // the deck, girders, lanes and cables are a third shorter and one tower fewer is on screen.
-// `logoAt` paints the Ethereum logo across the road, placed so that the camera sees it as drawn (see
-// ETH_FROM) when it has travelled logoAt. Only the intro does: its camera is the one it is drawn for.
+// `logoAt` outlines the Ethereum logo across the road, every ETH_EVERY, the first placed so that the
+// camera sees it as drawn (see ETH_FROM) when it has travelled logoAt. Only the intro does: its camera
+// is the one it is drawn for.
 export function createWorld(container, { destinations, routes, rng = Math.random, near = 650, nearDrawn = NEAR, spans = 3, logoAt = null }) {
   const far = spans * SPAN + NEAR, poolLen = spans * SPAN // the towers repeat every `spans` spans
   const fogAt = fogFor(far)
@@ -101,12 +102,11 @@ export function createWorld(container, { destinations, routes, rng = Math.random
   // Lane dashes are one DASH longer than the deck at the near end and slide by transform,
   // so they never need repainting.
   for (let e = 1; e < EDGES.length - 1; e++) html += plane('br-dash', EDGES[e] - 3, 6, 99, '', near + DASH, far)
-  // The Ethereum logo, between the deck and the dashes: a camera-fixed window over the road, from as near
+  // The Ethereum logo, between the deck and the dashes: a camera-fixed window over the deck, from as near
   // as the deck reaches to the draw distance, with the logo sliding inside it; the window cuts it off
-  // before it reaches the viewer's eye. It needs no haze: by the time the intro's white cover has faded,
-  // it is nearer than where the haze begins, all but its far tip on phones.
+  // before it reaches the viewer's eye. One logo is enough: the next one is further on than the window.
   if (logoAt !== null) {
-    html += `<div class="br-eth" style="width:${ETH_W}px;height:${far + near}px;transform:translate3d(${-ETH_W / 2}px,99.2px,${near}px) rotateX(-90deg)">${ethLogo()}</div>`
+    html += `<div class="br-eth" style="width:${2 * PLANE_X}px;height:${far + near}px;transform:translate3d(${-PLANE_X}px,99.2px,${near}px) rotateX(-90deg)">${ETH.svg}</div>`
   }
   for (const x of [-PLANE_X, PLANE_X]) html += `<div class="br-girder" style="width:${far + 220 + near}px;transform:translate3d(${x}px,70px,${near}px) rotateY(90deg)"></div>`
 
@@ -118,7 +118,7 @@ export function createWorld(container, { destinations, routes, rng = Math.random
   container.querySelectorAll('.br-carrier').forEach((el) => pool.push({ el, base: Number(el.dataset.base) }))
   const dashes = [...container.querySelectorAll('.br-dash')].map((el) => ({ el, base: el.style.transform }))
   const layer = container.querySelector('.br-features')
-  let eth = container.querySelector('.br-eth')
+  const eth = container.querySelector('.br-eth-mark')
   const cables = createCables(container, Math.max(NEAR, nearDrawn), { cable: CABLE, susp: SUSP, far, fogAt })
   const fogMask = fogMaskFor(far, fogAt)
 
@@ -192,11 +192,13 @@ export function createWorld(container, { destinations, routes, rng = Math.random
     }
     const shift = ` translateY(${((DASH - (d % DASH)) % DASH).toFixed(1)}px)`
     for (const { el, base } of dashes) el.style.transform = base + shift
-    // the logo, until the camera has driven over it
+    // the logo: the first one the camera hasn't driven over yet, fading in from the haze
     if (eth) {
-      const r = logoAt + ETH_FROM - d // its bottom point, this far ahead
-      if (r + ETH_TO - ETH_FROM < -near) { eth.remove(); eth = null }
-      else eth.firstElementChild.style.transform = `translateY(${(r + near).toFixed(1)}px)`
+      const first = logoAt + ETH_FROM // where the first logo's bottom point lies
+      const k = Math.max(0, Math.floor((d - near - first - ETH.end) / ETH_EVERY) + 1)
+      const r = first + k * ETH_EVERY - d // its bottom point, this far ahead
+      eth.style.transform = `translateY(${(r + near + ETH.start).toFixed(1)}px)`
+      setFog(eth, r, fogAt)
     }
     // features: plan ahead, place, and drop what has passed
     plan(Math.floor((d + far) / SPAN) + 1)
@@ -233,27 +235,45 @@ function taperMask(len) {
     .concat([1, 0.75, 0.5, 0.25, 0].map((k) => `rgba(0,0,0,${smooth(k).toFixed(3)}) ${(len - k * t).toFixed(1)}px`)))
 }
 
-// The Ethereum logo as it lies on the road: an svg ETH_W wide whose y runs away from the camera, from the
-// logo's bottom point. Each point goes where the camera, with that bottom point ETH_FROM ahead, sees it at
-// its place in the logo: down the screen evenly from the top point (ETH_TO ahead) to the bottom point (on
-// screen the road's depth is linear in the perspective scale s), and across at the logo's width, which
-// spans ETH_W at its side corners. Straight edges stay straight, so the facets are still triangles.
+// The Ethereum logo as it lies on the road: one svg path of thin shapes, the lines and their round joins.
+// Each is drawn where the camera, with the logo's bottom point ETH_FROM ahead, should see it: down the
+// screen evenly from the top point (ETH_TO ahead) to the bottom point (on screen the road's depth is
+// linear in the perspective scale s), across at the logo's width, which spans ETH_W at its side corners,
+// and as wide as a lane line looks at that depth. Then every corner is mapped back onto the road, where
+// straight edges stay straight. In the svg, x runs across the road and y away from the camera; `start`
+// and `end` are how far its near and far edges lie beyond the logo's bottom point.
 function ethLogo() {
+  const H = 99.2 // the logo's plane, below the camera
   const scale = (r) => PERSPECTIVE / (PERSPECTIVE + r)
   const sTop = scale(ETH_TO), sBottom = scale(ETH_FROM)
   const sAt = (v) => sTop + (v / ETH_BOX[1]) * (sBottom - sTop)
   const sCorner = sAt(895.7) // at the side corners
-  const pt = ([u, v]) => {
-    const s = sAt(v)
-    const x = ETH_W / 2 + ((u / ETH_BOX[0] - 0.5) * ETH_W * sCorner) / s
-    const y = PERSPECTIVE / s - PERSPECTIVE - ETH_FROM
-    return `${x.toFixed(1)} ${y.toFixed(1)}`
+  const screen = ([u, v]) => [(u / ETH_BOX[0] - 0.5) * ETH_W * sCorner, H * sAt(v)] // from the centre line, below the horizon
+  const half = (Y) => (ETH_LINE / 2) * (Y / H)
+  const road = ([X, Y]) => { const s = Y / H; return [X / s, PERSPECTIVE / s - PERSPECTIVE - ETH_FROM] }
+  const shapes = ETH_LINES.map(([a, b]) => {
+    const A = screen(ETH_POINTS[a]), B = screen(ETH_POINTS[b])
+    const l = Math.hypot(B[0] - A[0], B[1] - A[1]), nx = (A[1] - B[1]) / l, ny = (B[0] - A[0]) / l
+    const hA = half(A[1]), hB = half(B[1])
+    return [[A[0] + nx * hA, A[1] + ny * hA], [B[0] + nx * hB, B[1] + ny * hB], [B[0] - nx * hB, B[1] - ny * hB], [A[0] - nx * hA, A[1] - ny * hA]]
+  })
+  for (const p of Object.values(ETH_POINTS)) {
+    const [X, Y] = screen(p), h = half(Y)
+    shapes.push(Array.from({ length: 12 }, (_, i) => [X + h * Math.cos((i * Math.PI) / 6), Y + h * Math.sin((i * Math.PI) / 6)]))
   }
-  const paths = new Map()
-  for (const [a, pts] of ETH_FACETS) paths.set(a, `${paths.get(a) || ''}M${pts.map(pt).join('L')}Z`)
-  return `<svg class="br-eth-mark" width="${ETH_W}" height="${ETH_TO - ETH_FROM}" aria-hidden="true">${
-    [...paths].map(([a, d]) => `<path d="${d}" fill-opacity="${a}"/>`).join('')}</svg>`
+  const onRoad = shapes.map((pts) => {
+    const q = pts.map(road)
+    const area = q.reduce((t, [x, y], i) => { const [x2, y2] = q[(i + 1) % q.length]; return t + x * y2 - x2 * y }, 0)
+    return area < 0 ? q.reverse() : q // all one way round, so the shapes add up where they overlap
+  })
+  const all = onRoad.flat()
+  const x0 = Math.min(...all.map((p) => p[0])), x1 = Math.max(...all.map((p) => p[0]))
+  const y0 = Math.min(...all.map((p) => p[1])), y1 = Math.max(...all.map((p) => p[1]))
+  const d = onRoad.map((q) => `M${q.map(([x, y]) => `${(x - x0).toFixed(1)} ${(y - y0).toFixed(1)}`).join('L')}Z`).join('')
+  const svg = `<svg class="br-eth-mark" width="${Math.ceil(x1 - x0)}" height="${Math.ceil(y1 - y0)}" style="left:${(PLANE_X + x0).toFixed(1)}px" aria-hidden="true"><path d="${d}"/></svg>`
+  return { svg, start: y0, end: y1 }
 }
+const ETH = ethLogo()
 
 // ---- main cables and suspenders on a canvas behind the 3D world ----
 // Points are projected with the same math the browser uses for the page elements: the camera
