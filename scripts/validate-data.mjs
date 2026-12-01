@@ -98,6 +98,8 @@ const collections = {
     rows.forEach((w, i) => {
       const at = `waits.json[${i}] (${w.name || '?'})`
       if (!isStr(w.name, 40)) errors.push(`${at}: "name" is required`)
+      // The waits chart's narrow name column on phones shows "short" instead of a name that would be cut off.
+      if (w.short !== undefined && !(isStr(w.short, 40) && w.short.length < (w.name || '').length)) errors.push(`${at}: "short" (the name on phones) must be shorter than "name"`)
       if (!['slots', 'based', 'justified', 'finalized'].includes(w.wait)) errors.push(`${at}: "wait" must be "slots", "based", "justified" or "finalized"`)
       if (['slots', 'based'].includes(w.wait) && !(Number.isInteger(w.slots) && w.slots > 0 && w.slots < 1000)) errors.push(`${at}: "slots" must be a whole number of slots`)
       if (!['slots', 'based'].includes(w.wait) && w.slots !== undefined) errors.push(`${at}: leave out "slots" when "wait" is "${w.wait}"`)

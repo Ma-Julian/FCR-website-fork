@@ -26,8 +26,8 @@ function fmt(s) {
 function rows() {
   return waits.map((w) => {
     // Chains on FCR wait for FCR itself, like every other row shows its rule (not end-to-end bridge time).
-    if (w.live) return { name: w.name, sec: FCR, label: `${FCR} s`, how: 'Uses FCR', live: w.live }
-    const base = { name: w.name, checks: CHECKS[w.wait] }
+    if (w.live) return { name: w.name, short: w.short, sec: FCR, label: `${FCR} s`, how: 'Uses FCR', live: w.live }
+    const base = { name: w.name, short: w.short, checks: CHECKS[w.wait] }
     if (w.wait === 'finalized') return { ...base, sec: FIN, label: '~13 min', how: 'Finality' }
     if (w.wait === 'justified') return { ...base, sec: JUST, label: '~9 min', how: 'Justification' }
     return { ...base, sec: w.slots * SLOT, label: fmt(w.slots * SLOT), how: `${w.slots} blocks` }
@@ -40,7 +40,7 @@ function tipHtml(r) {
     return `<p class="wt-tip-name">${esc(r.name)} <span class="wt-tip-badge">Uses FCR</span></p>
       <div class="wt-tip-grid">
         <span></span><span class="wt-tip-col">Before</span><span class="wt-tip-col is-fcr">With FCR</span>
-        <span class="wt-tip-k">Speed</span><span>${esc(r.live.before)}</span><span class="is-fcr">at minimum ${FCR} s</span>
+        <span class="wt-tip-k">Speed</span><span>${esc(r.live.before)}</span><span class="is-fcr">at minimum ${FCR}&nbsp;s</span>
       </div>
       <p class="wt-tip-foot">On FCR since ${esc(r.live.sinceText)}.</p>`
   }
@@ -48,10 +48,17 @@ function tipHtml(r) {
   return `<p class="wt-tip-name">${esc(r.name)}${x ? ` <span class="wt-tip-badge">${esc(x)} faster with FCR</span>` : ''}</p>
     <div class="wt-tip-grid">
       <span></span><span class="wt-tip-col">Today</span><span class="wt-tip-col is-fcr">With FCR</span>
-      <span class="wt-tip-k">Speed</span><span>${esc(r.label)}</span><span class="is-fcr">at minimum ${FCR} s</span>
+      <span class="wt-tip-k">Speed</span><span>${esc(r.label)}</span><span class="is-fcr">at minimum ${FCR}&nbsp;s</span>
       <span class="wt-tip-k">Checks</span><span>${esc(r.checks)}</span><span class="is-fcr">${esc(FCR_CHECKS)}</span>
     </div>`
 }
+
+// A name too long for the phone layout's name column ("Robinhood Chain" was cut off to "Robinhood C…";
+// Julian, 1 Dec 2026) has a short one in waits.json. Phones show the short name; the full one stays for
+// screen readers, wider screens and the tooltip.
+const nameHtml = (r) => r.short
+  ? `<span class="wt-name-full">${esc(r.name)}</span><span class="wt-name-short" aria-hidden="true">${esc(r.short)}</span>`
+  : esc(r.name)
 
 export function mountWaits(root) {
   const list = rows()
@@ -59,7 +66,7 @@ export function mountWaits(root) {
   const pct = (s) => `${((100 * s) / max).toFixed(2)}%`
   const row = (r, i) => `
     <li class="wt-row${r.live ? ' is-live' : ''}" value="${i + 1}" tabindex="0" data-i="${i}" aria-describedby="wt-tip">
-      <span class="wt-name">${esc(r.name)}</span>
+      <span class="wt-name">${nameHtml(r)}</span>
       <span class="wt-track"><span class="wt-bar" style="width:${pct(r.sec)}"></span></span>
       <span class="wt-value">${esc(r.label)}<span class="wt-how">${esc(r.how)}</span></span>
     </li>`

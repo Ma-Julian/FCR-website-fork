@@ -92,6 +92,7 @@
   },
   {
     "name": "Robinhood Chain",
+    "short": "Robinhood",
     "wait": "justified",
     "source": "Nitro sequencer reads the L1 safe (justified) block; deposit timings on chain match",
     "sourceUrl": "https://github.com/OffchainLabs/nitro/blob/ccc5c828d9ea22f161efc784bac4d4a6559b7e59/arbnode/delayed_sequencer.go#L120-L126",

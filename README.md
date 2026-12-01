@@ -100,6 +100,8 @@ Add an entry to `data/waits.json`:
 - `scripts/waits/` has the script that measures OP Stack chains on chain and the latest results.
 - The name must match the entry in `lists.json`. With a source the footnote cites it; without
   one the build prints a warning on every deploy.
+- `short` (optional) is the name the waits chart shows on phones, where its name column is narrow,
+  e.g. `"short": "Robinhood"` for Robinhood Chain. The tooltip and screen readers keep the full name.
 
 ### Adding a collection
 
