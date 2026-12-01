@@ -34,7 +34,9 @@
    the deck, with the logo sliding inside it and fading in from the haze. */
 .br-eth { position: absolute; left: 0; top: 0; overflow: hidden; transform-origin: 50% 0; transform-style: flat; }
 .br-eth-mark { position: absolute; top: 0; max-width: none; fill: #CFC9BD; opacity: var(--fog, 1); will-change: transform; }
-.br-girder { position: absolute; left: 0; top: 0; width: 8000px; height: 58px; transform-origin: 0 0; background: linear-gradient(180deg, #F05F36 0 30px, #E5532A 30px 58px); }
+/* The orange girders along both sides of the road. Flat, not the world's preserve-3d: with it, Chrome drawing without a
+   graphics card (hardware acceleration off, or a headless screenshot such as the share image) leaves them out. */
+.br-girder { position: absolute; left: 0; top: 0; width: 8000px; height: 58px; transform-origin: 0 0; transform-style: flat; background: linear-gradient(180deg, #F05F36 0 30px, #E5532A 30px 58px); }
 /* Distance haze: intro's bridge-world.js sets --fog per moving carrier; only flat leaves take it. */
 .br-tower, .br-post, .br-beam, .br-sign { opacity: var(--fog, 1); }
 

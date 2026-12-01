@@ -45,11 +45,11 @@ export default defineConfig({
     ['link', { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' }],
     ['meta', { property: 'og:site_name', content: 'Fast Confirmation Rule' }],
     ['meta', { property: 'og:type', content: 'website' }],
-    ['meta', { property: 'og:image', content: `${site.url}/og-fcr.png` }],
+    ['meta', { property: 'og:image', content: `${site.url}/og-fcr.png?v=2` }],
     ['meta', { property: 'og:image:width', content: '1200' }],
     ['meta', { property: 'og:image:height', content: '630' }],
     ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
-    ['meta', { name: 'twitter:image', content: `${site.url}/og-fcr.png` }],
+    ['meta', { name: 'twitter:image', content: `${site.url}/og-fcr.png?v=2` }],
   ],
   // Each page gets its own canonical URL and share title and description.
   transformHead({ pageData, title, description }) {

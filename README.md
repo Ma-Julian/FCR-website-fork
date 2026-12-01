@@ -45,6 +45,7 @@ docs/                  the docs at /docs/ (VitePress): one Markdown file per pag
 data/                  the curated "databases", one JSON file per collection
 scripts/
   validate-data.mjs    checks every data file before each build
+  share-image/         renders the social image (public/og-fcr.png) from the built hero
 public/                copied as-is (favicon, social image, brand files, robots.txt)
 ```
 
