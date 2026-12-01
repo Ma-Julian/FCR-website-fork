@@ -91,7 +91,9 @@
     },
     {
       "name": "Chainstack",
-      "url": "https://chainstack.com/"
+      "url": "https://chainstack.com/",
+      "status": "testnet",
+      "detail": "Live on Hoodi testnet; not on mainnet yet"
     },
     {
       "name": "Quicknode",

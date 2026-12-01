@@ -1,15 +1,19 @@
 <script setup>
-// The same list as the home page's Readiness section (data/ready.json "rpc").
+// The same list as the home page's Readiness section (data/ready.json "rpc"): the providers that serve FCR on
+// mainnet first, then any that serve it on a testnet only ("status": "testnet"), with their detail.
 import ready from '../../data/ready.json'
+const testing = (p) => p.status === 'testnet'
+const providers = [...ready.rpc].sort((a, b) => testing(a) - testing(b))
+const lower = (s) => s.charAt(0).toLowerCase() + s.slice(1)
 </script>
 
 # RPC providers
 
 ## Who serves FCR
 
-<p v-if="ready.rpc.length">These RPC providers serve FCR:</p>
-<ul v-if="ready.rpc.length">
-  <li v-for="p in ready.rpc" :key="p.name"><a :href="p.url" target="_blank" rel="noopener">{{ p.name }}</a></li>
+<p v-if="providers.length">These RPC providers serve FCR:</p>
+<ul v-if="providers.length">
+  <li v-for="p in providers" :key="p.name"><a :href="p.url" target="_blank" rel="noopener">{{ p.name }}</a><template v-if="testing(p)">: {{ lower(p.detail) }}</template></li>
 </ul>
 
 Some providers already serve FCR. Ask yours whether it does and how to get it on your endpoint, and check what `safe` returns before you rely on it ([below](#don-t-assume-check)). Many providers still return the justified block under `safe`, to stay backwards compatible for customers who rely on that (see [below](#backwards-compatibility)).
