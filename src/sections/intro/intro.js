@@ -12,6 +12,9 @@ const CRUISE = 1
 const V_CRUISE = V_RUSH * CRUISE
 const SLOW_FROM = 2.05, SLOW_FOR = 1.1 // seconds
 const COUNT_FROM = 0.3, COUNT_FOR = 1.75
+// The Ethereum logo painted across the road is seen as drawn at this moment, while the counter climbs;
+// then the car drives over it.
+const LOGO_AT = 1.6 // seconds
 
 // Distance travelled after t seconds under the speed profile (closed form, so replays and
 // paused frames are exact).
@@ -66,7 +69,7 @@ export function mountIntro(section) {
     sceneHost.querySelector('.br-cables')?.remove()
     // Phones get a lighter bridge: two spans drawn ahead in place of three (a third less to hold in
     // memory and move each frame). They see a narrow slice of the scene, where the far end is small.
-    world = createWorld(worldEl, { destinations, routes: bridgeRoutes, spans: phone.matches ? 2 : 3 })
+    world = createWorld(worldEl, { destinations, routes: bridgeRoutes, spans: phone.matches ? 2 : 3, logoAt: distanceAt(LOGO_AT) })
     shownCount = -1
     section.classList.remove('is-playing', 'is-still')
     if (reduce.matches) {

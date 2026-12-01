@@ -13,6 +13,26 @@ const FAR = 7130 // draw distance: three spans from NEAR (a world can ask for a 
 const FOG_FROM = 4200 // beyond this distance things fade into the haze, gone at FAR
 const TAPER = 900 // a project lane fades in and out over this length, like a lane opening or merging
 
+// The Ethereum logo, painted across the road once: ethereum.org's diamond (eth-diamond-black.svg), one
+// colour with its facets told apart by opacity (the colour and how strongly it covers are in intro.css).
+// Its paths overlap, so here they are split into the six facets you see, each with the opacity the
+// overlap gives. Points are in the logo's own box, top point at 0.
+const ETH_BOX = [1080, 1758.8]
+const ETH_FACETS = [
+  [0.45, [[540, 0], [0, 895.7], [540, 650.3]]], // upper left
+  [0.78, [[0, 895.7], [540, 1214.8], [540, 650.3]]], // inner left
+  [0.8, [[540, 0], [540, 650.3], [1080, 895.7]]], // upper right
+  [0.92, [[540, 650.3], [540, 1214.8], [1080, 895.7]]], // inner right
+  [0.45, [[0, 998.1], [540, 1758.8], [540, 1317]]], // lower left
+  [0.8, [[540, 1317], [540, 1758.8], [1080, 998.1]]], // lower right
+]
+// The intro's camera rides so low that a logo laid on the road to scale looks like a spike pointing at
+// you: its near end shows far bigger than its far end. So it is drawn the way the camera should see it at
+// one moment, with its bottom point ETH_FROM ahead and its top point ETH_TO ahead, and mapped back onto
+// the road (where it is long and narrows away from the camera). From that spot it is the logo across the
+// road (ETH_W of the deck's 650), as tall as the low angle allows; then the camera drives over it.
+const ETH_W = 560, ETH_FROM = -311, ETH_TO = 1050
+
 const smooth = (x) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t) }
 // 1 up close, easing to 0 at the draw distance, so nothing pops in at the horizon. With a shorter
 // draw distance the haze starts sooner, in proportion.
@@ -71,7 +91,9 @@ function plane(cls, x, w, y, bg, near, far) {
 // the game draw them as near as the deck reaches, so they run off the screen's edges with it.
 // `spans` is how many spans ahead are drawn: 3 by default, or 2 for a lighter scene (phones), where
 // the deck, girders, lanes and cables are a third shorter and one tower fewer is on screen.
-export function createWorld(container, { destinations, routes, rng = Math.random, near = 650, nearDrawn = NEAR, spans = 3 }) {
+// `logoAt` paints the Ethereum logo across the road, placed so that the camera sees it as drawn (see
+// ETH_FROM) when it has travelled logoAt. Only the intro does: its camera is the one it is drawn for.
+export function createWorld(container, { destinations, routes, rng = Math.random, near = 650, nearDrawn = NEAR, spans = 3, logoAt = null }) {
   const far = spans * SPAN + NEAR, poolLen = spans * SPAN // the towers repeat every `spans` spans
   const fogAt = fogFor(far)
   // ---- static deck ----
@@ -79,6 +101,13 @@ export function createWorld(container, { destinations, routes, rng = Math.random
   // Lane dashes are one DASH longer than the deck at the near end and slide by transform,
   // so they never need repainting.
   for (let e = 1; e < EDGES.length - 1; e++) html += plane('br-dash', EDGES[e] - 3, 6, 99, '', near + DASH, far)
+  // The Ethereum logo, between the deck and the dashes: a camera-fixed window over the road, from as near
+  // as the deck reaches to the draw distance, with the logo sliding inside it; the window cuts it off
+  // before it reaches the viewer's eye. It needs no haze: by the time the intro's white cover has faded,
+  // it is nearer than where the haze begins, all but its far tip on phones.
+  if (logoAt !== null) {
+    html += `<div class="br-eth" style="width:${ETH_W}px;height:${far + near}px;transform:translate3d(${-ETH_W / 2}px,99.2px,${near}px) rotateX(-90deg)">${ethLogo()}</div>`
+  }
   for (const x of [-PLANE_X, PLANE_X]) html += `<div class="br-girder" style="width:${far + 220 + near}px;transform:translate3d(${x}px,70px,${near}px) rotateY(90deg)"></div>`
 
   // ---- pooled towers ----
@@ -89,6 +118,7 @@ export function createWorld(container, { destinations, routes, rng = Math.random
   container.querySelectorAll('.br-carrier').forEach((el) => pool.push({ el, base: Number(el.dataset.base) }))
   const dashes = [...container.querySelectorAll('.br-dash')].map((el) => ({ el, base: el.style.transform }))
   const layer = container.querySelector('.br-features')
+  let eth = container.querySelector('.br-eth')
   const cables = createCables(container, Math.max(NEAR, nearDrawn), { cable: CABLE, susp: SUSP, far, fogAt })
   const fogMask = fogMaskFor(far, fogAt)
 
@@ -162,6 +192,12 @@ export function createWorld(container, { destinations, routes, rng = Math.random
     }
     const shift = ` translateY(${((DASH - (d % DASH)) % DASH).toFixed(1)}px)`
     for (const { el, base } of dashes) el.style.transform = base + shift
+    // the logo, until the camera has driven over it
+    if (eth) {
+      const r = logoAt + ETH_FROM - d // its bottom point, this far ahead
+      if (r + ETH_TO - ETH_FROM < -near) { eth.remove(); eth = null }
+      else eth.firstElementChild.style.transform = `translateY(${(r + near).toFixed(1)}px)`
+    }
     // features: plan ahead, place, and drop what has passed
     plan(Math.floor((d + far) / SPAN) + 1)
     for (let i = features.length - 1; i >= 0; i--) {
@@ -195,6 +231,28 @@ function taperMask(len) {
   const t = Math.min(TAPER, len / 2)
   return maskCss([0, 0.25, 0.5, 0.75, 1].map((k) => `rgba(0,0,0,${smooth(k).toFixed(3)}) ${(k * t).toFixed(1)}px`)
     .concat([1, 0.75, 0.5, 0.25, 0].map((k) => `rgba(0,0,0,${smooth(k).toFixed(3)}) ${(len - k * t).toFixed(1)}px`)))
+}
+
+// The Ethereum logo as it lies on the road: an svg ETH_W wide whose y runs away from the camera, from the
+// logo's bottom point. Each point goes where the camera, with that bottom point ETH_FROM ahead, sees it at
+// its place in the logo: down the screen evenly from the top point (ETH_TO ahead) to the bottom point (on
+// screen the road's depth is linear in the perspective scale s), and across at the logo's width, which
+// spans ETH_W at its side corners. Straight edges stay straight, so the facets are still triangles.
+function ethLogo() {
+  const scale = (r) => PERSPECTIVE / (PERSPECTIVE + r)
+  const sTop = scale(ETH_TO), sBottom = scale(ETH_FROM)
+  const sAt = (v) => sTop + (v / ETH_BOX[1]) * (sBottom - sTop)
+  const sCorner = sAt(895.7) // at the side corners
+  const pt = ([u, v]) => {
+    const s = sAt(v)
+    const x = ETH_W / 2 + ((u / ETH_BOX[0] - 0.5) * ETH_W * sCorner) / s
+    const y = PERSPECTIVE / s - PERSPECTIVE - ETH_FROM
+    return `${x.toFixed(1)} ${y.toFixed(1)}`
+  }
+  const paths = new Map()
+  for (const [a, pts] of ETH_FACETS) paths.set(a, `${paths.get(a) || ''}M${pts.map(pt).join('L')}Z`)
+  return `<svg class="br-eth-mark" width="${ETH_W}" height="${ETH_TO - ETH_FROM}" aria-hidden="true">${
+    [...paths].map(([a, d]) => `<path d="${d}" fill-opacity="${a}"/>`).join('')}</svg>`
 }
 
 // ---- main cables and suspenders on a canvas behind the 3D world ----
