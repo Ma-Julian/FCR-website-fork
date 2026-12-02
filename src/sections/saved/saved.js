@@ -1,18 +1,32 @@
-// "User time saved with FCR": a road sign above the hero's tagline, fading in just before it.
-// The number is the lower bound from data/time-saved.json (scripts/time-saved/), summed over the
-// integrations shown in "Using FCR": rounded down, never extrapolated between refreshes.
+// "Bridged with FCR": a road sign above the hero's tagline, fading in just before it.
+// The figure is what the transfers that relied on FCR were worth in US dollars, each one's token at
+// its price when it was sent (data/time-saved.json, scripts/time-saved/), summed over the
+// integrations shown in "Using FCR". Tokens the measurement doesn't list count as $0 and it is
+// rounded down, so it is a lower bound ("≥"); never extrapolated between refreshes.
 import { timeSaved } from '@src/lib/data.js'
 import './saved.css'
 
-export const savedHours = (seconds) => Math.max(0, Math.floor(seconds / 3600))
+// "$17.4" and "million": rounded down to a tenth, so the sign still says "at least" and moves with
+// each morning's refresh.
+const tenth = (x) => x.toLocaleString('en-US', { maximumFractionDigits: 1 })
+export function usdParts(usd) {
+  const v = Math.max(0, Math.floor(usd))
+  if (v >= 1e9) return { number: `$${tenth(Math.floor(v / 1e8) / 10)}`, unit: 'billion' }
+  if (v >= 1e6) return { number: `$${tenth(Math.floor(v / 1e5) / 10)}`, unit: 'million' }
+  return { number: `$${v.toLocaleString('en-US')}`, unit: '' }
+}
+export const usdText = (usd) => {
+  const { number, unit } = usdParts(usd)
+  return unit ? `${number} ${unit}` : number
+}
 
 export function mountSaved(el) {
-  const t = timeSaved
-  if (!t) return
-  const hours = savedHours(t.savedSeconds)
+  const usd = timeSaved?.volumeUsd
+  if (usd == null) return
+  const { number, unit } = usdParts(usd)
   // The final number from the start: a count-up changed the sign's width every frame.
-  el.querySelector('[data-saved-number]').textContent = hours.toLocaleString('en-US')
-  el.querySelector('[data-saved-unit]').textContent = hours === 1 ? 'hour' : 'hours'
+  el.querySelector('[data-saved-number]').textContent = number
+  el.querySelector('[data-saved-unit]').textContent = unit
   // Show it once the exact font weights it uses have loaded, so nothing reflows when they swap in.
   // document.fonts.ready alone isn't enough: it can resolve before these faces are even requested.
   // At most 2.5 s, so a font that never arrives doesn't hide the sign; its fixed height (saved.css)

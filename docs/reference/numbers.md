@@ -103,6 +103,7 @@ The site's one-year backtest is the [EthPandaOps FCR simulator](https://ethpanda
 
 It is a replay, not a live run. See [Security](../evaluate/security#mainnet-track-record) for what it simplifies.
 
-## Time saved
+## Value bridged and time saved
 
-The "saved with FCR" figure on the home page has its own page: [Time saved by FCR](./time-saved).
+The "bridged with FCR" figure on the home page has its own page: [Value bridged with FCR](./volume). So
+does the waiting FCR has saved: [Time saved by FCR](./time-saved).

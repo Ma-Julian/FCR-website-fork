@@ -32,20 +32,23 @@ export const adopters = integrations
   .filter((g) => !g.draft || __SHOW_DRAFTS__)
   .sort(byStatus)
 
-// Time FCR has saved (a lower bound, measured on-chain by scripts/time-saved/), summed over the
-// integrations shown in "Using FCR", so a partner counts once its entry is published. null when
-// nothing is measured yet.
+// The transfers that relied on FCR, measured on-chain by scripts/time-saved/: the time FCR saved
+// them and what they were worth (both lower bounds), summed over the integrations shown in
+// "Using FCR", so a partner counts once its entry is published. null when nothing is measured yet.
 const shown = new Set(adopters.map((g) => g.id))
 const measuredIntegrations = timeSavedData.integrations.filter((i) => shown.has(i.id) && i.transfers > 0)
 export const timeSaved = measuredIntegrations.length ? {
   savedSeconds: measuredIntegrations.reduce((s, i) => s + i.savedSeconds, 0),
+  // USD, each transfer's token at its price when it was sent; null until every integration
+  // counted has values (data measured before Dec 2026 has none).
+  volumeUsd: measuredIntegrations.every((i) => Number.isInteger(i.volumeUsd)) ? measuredIntegrations.reduce((s, i) => s + i.volumeUsd, 0) : null,
   transfers: measuredIntegrations.reduce((s, i) => s + i.transfers, 0),
   since: measuredIntegrations.map((i) => i.firstFcrDate).sort()[0], // first day with FCR transfers
   // The oldest "measured until", so the date never claims more than every integration covers.
   asOf: measuredIntegrations.map((i) => i.measuredUntil).sort()[0],
   // The old rules the floors come from ("finality", "blocks", …), so the copy can name them.
   baselines: [...new Set(measuredIntegrations.flatMap((i) => i.routes.map((r) => r.baseline.kind)))],
-  integrations: measuredIntegrations.map(({ id, name, savedSeconds, transfers }) => ({ id, name, savedSeconds, transfers })),
+  integrations: measuredIntegrations.map(({ id, name, savedSeconds, transfers, volumeUsd }) => ({ id, name, savedSeconds, transfers, volumeUsd: Number.isInteger(volumeUsd) ? volumeUsd : null })),
 } : null
 
 const measuredByName = new Map(measured.map((m) => [m.name.toLowerCase(), m]))

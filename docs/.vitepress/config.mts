@@ -136,6 +136,7 @@ export default defineConfig({
           { text: 'Client support', link: '/reference/clients' },
           { text: 'APIs', link: '/reference/apis' },
           { text: 'Versions and changes', link: '/reference/versions' },
+          { text: 'Value bridged with FCR', link: '/reference/volume' },
           { text: 'Time saved by FCR', link: '/reference/time-saved' },
           { text: 'Where our numbers come from', link: '/reference/numbers' },
           { text: 'Glossary', link: '/reference/glossary' },

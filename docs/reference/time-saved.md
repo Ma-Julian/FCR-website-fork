@@ -17,8 +17,9 @@ const day = (iso) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric',
 
 # Time saved by FCR
 
-The home page shows how much waiting FCR has saved so far. It is a **lower bound**, measured
-on-chain for every transfer that relied on FCR.
+How much waiting FCR has saved so far. It is a **lower bound**, measured on-chain for every
+transfer that relied on FCR. The figure on the home page is what the same transfers were worth:
+see [Value bridged with FCR](./volume).
 
 ## The rule
 

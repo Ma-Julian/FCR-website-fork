@@ -1,7 +1,7 @@
 // "What FCR changes for you": the reader picks what they do and names their chain,
 // protocol or asset; the card below answers with their own numbers.
 import { roles, lists, site, waits, ready, sourcedWait, waitK, measuredFor, stackFor, venueFor, bridgeFor, timeSaved } from '@src/lib/data.js'
-import { savedHours } from '@src/sections/saved/saved.js'
+import { usdParts, usdText } from '@src/sections/saved/saved.js'
 import { icon } from '@src/lib/icons.js'
 import { STATUSES } from '@src/lib/partners.js'
 import { result, speedup, headlineFor, issuerPlan, appPlan, solverPlan, fmt, REORG_RATE_URL } from './results.js'
@@ -40,8 +40,9 @@ async function getBrief(btn, brief) {
 // Before a visitor names their own chain, the card tells the story of a chain already on FCR (Julian, 27 Oct 2026):
 // anyone, not only builders, sees what FCR does in practice. The first live chain in data/waits.json.
 const EXAMPLE = waits.find((w) => w.live) || null
-// What FCR has saved one live chain so far, or null while its entry isn't published.
-const savedFor = (name) => timeSaved?.integrations.find((i) => i.name.toLowerCase() === String(name).toLowerCase()) || null
+// What has been bridged to one live chain with FCR so far (data/time-saved.json), or null while its
+// entry isn't published or its transfers have no values yet.
+const bridgedFor = (name) => timeSaved?.integrations.find((i) => i.name.toLowerCase() === String(name).toLowerCase() && i.volumeUsd !== null) || null
 
 const WAIT_LABEL = {
   rollup: 'to credit a deposit from Ethereum', bridge: 'to relay a message', rpc: 'from a new block to safe',
@@ -473,18 +474,19 @@ export function mountForYou(root) {
       // "3 in 4": the nearest simple fraction at or below the share that skipped the bridge.
       const inN = [[9, 10], [4, 5], [3, 4], [2, 3], [3, 5], [1, 2], [2, 5], [1, 3], [1, 4]].find(([a, b]) => a / b <= share)
       const hoursSaved = !live && known ? Math.round((nb.deposits * (res.today - FCR)) / 3600) : null
-      // A chain already on FCR: the waiting it has saved its users so far (data/time-saved.json, a lower bound).
-      // Only once its "Using FCR" entry is published, like the corner counter; until then, its deposit count.
-      const ts = live ? savedFor(ent) : null
-      const savedH = ts ? savedHours(ts.savedSeconds) : null
+      // A chain already on FCR: what has been bridged to it with FCR so far, in US dollars (data/time-saved.json,
+      // a lower bound, the same figure as the hero's sign). Only once its "Using FCR" entry is published,
+      // like the sign; until then, its deposit count.
+      const ts = live ? bridgedFor(ent) : null
+      const usd = ts ? usdParts(ts.volumeUsd) : null
       const period = ts ? `since ${live.sinceText}` : 'last 12 months'
       root.querySelector('[data-numbers-period]').textContent = period
-      const strong = ts ? `FCR has saved ${ent}’s users at least ${fmtN(savedH)} hours of waiting.`
+      const strong = ts ? `At least ${usdText(ts.volumeUsd)} has been bridged from Ethereum to ${ent} with FCR.`
         : live ? `${fmtN(nb.deposits)} deposits from Ethereum to ${ent} in the last 12 months.`
         : skips
         ? `At least ${inN[0]} in ${inN[1]} deposits from Ethereum to ${ent} skip ${nb.label}.`
         : `${fmtN(nb.deposits)} deposits from Ethereum to ${ent} waited${known ? ` ${res.todayValue} each` : ''} on ${nb.label}.`
-      const rest = ts ? `Across ${fmtN(ts.transfers)} deposits from Ethereum since ${live.sinceText}, each measured against the earliest it could have arrived under finality.`
+      const rest = ts ? `Across ${fmtN(ts.transfers)} deposits, each valued at its token’s price when it was sent.`
         : live ? `Since ${live.sinceText} its bridges wait for FCR, at minimum ${live.now}, instead of ${live.before.replace('~', 'about ')}.`
         : skips
         ? `Users pay to avoid the wait. ${ent} could improve their user experience.`
@@ -501,19 +503,19 @@ export function mountForYou(root) {
       const day = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
       brief.numbers = {
         period, strong, rest, bar: intent ? { native: nb.deposits, intent: intent.deposits } : null,
-        lines: ts ? [['Waiting saved with FCR', `≥ ${fmtN(savedH)} hours`, ''], ['Deposits from Ethereum with FCR', fmtN(ts.transfers), '']] : [
+        lines: ts ? [['Bridged from Ethereum with FCR', `≥ ${usdText(ts.volumeUsd)}`, ''], ['Deposits from Ethereum with FCR', fmtN(ts.transfers), '']] : [
           intent && [`Deposits through ${intent.name}`, `${fmtN(intent.deposits)}  ${skipPct}%`, 'intent'],
           [`Deposits through ${nb.label}`, intent ? `${fmtN(nb.deposits)}  ${nativePct}%` : fmtN(nb.deposits), intent ? 'native' : ''],
           nb.eth >= 1 && [`ETH that waited on ${nb.label}`, `${eth} ETH`, ''],
           hoursSaved && ['User time FCR would have saved in the last year', `${fmtN(hoursSaved)} hours`, ''],
         ].filter(Boolean),
-        source: ts ? 'Measured on chain by the FCR team; method in the docs under Reference, Time saved by FCR.' : `Measured on Ethereum mainnet by the FCR team, ${day(m.from)} to ${day(m.to)}.`,
+        source: ts ? 'Measured on chain by the FCR team, at DefiLlama prices; method in the docs under Reference, Value bridged with FCR.' : `Measured on Ethereum mainnet by the FCR team, ${day(m.from)} to ${day(m.to)}.`,
       }
       // Each figure large, its label under it.
       const stat = (label, value, key = '') =>
         `<div class="fy-stat${key ? ' is-split' : ''}"><span class="fy-stat-v">${key ? `<span class="fy-key ${key}" aria-hidden="true"></span>` : ''}${value}</span><span class="fy-stat-l">${label}</span></div>`
       root.querySelector('[data-numbers]').innerHTML = ts ? [
-        stat('Waiting saved with FCR', `≥ ${fmtN(savedH)} <small>hours</small>`),
+        stat('Bridged from Ethereum with FCR', `≥ ${usd.number}${usd.unit ? ` <small>${usd.unit}</small>` : ''}`),
         stat('Deposits from Ethereum with FCR', fmtN(ts.transfers)),
       ].join('') : [
         intent ? stat(`Deposits through ${esc(intent.name)}`, `${fmtN(intent.deposits)} <span class="fy-pct">${skipPct}%</span>`, 'is-intent') : '',

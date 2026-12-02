@@ -17,7 +17,7 @@ import { reveal } from '@src/lib/reveal.js'
 mountHeader()
 mountFooterMark()
 
-// "Waiting saved with FCR" box in a top corner, shown from the first moment.
+// The "bridged with FCR" sign above the tagline (src/sections/saved/).
 const savedEl = document.querySelector('[data-time-saved]')
 if (savedEl) mountSaved(savedEl)
 const intro = document.querySelector('[data-intro]')

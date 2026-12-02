@@ -1,6 +1,6 @@
-/* "User time saved with FCR": a road sign centred above the tagline, in one line: the figure, then
-   "saved with FCR". Same green, white inset border and sign typeface as the exit signs on the bridge
-   (src/sections/intro/intro.css .br-sign). */
+/* "Bridged with FCR": a road sign centred above the tagline, in one line: the figure (e.g. "≥ $17.4 million"),
+   then "bridged with FCR". Same green, white inset border and sign typeface as the exit signs on the
+   bridge (src/sections/intro/intro.css .br-sign). */
 .saved-box {
   --sign-green: var(--live);
   /* The figure and the label share a baseline; their line is centred in the sign (align-content
@@ -21,7 +21,8 @@
 .saved-figure { font-size: 2rem; font-weight: 800; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
 .saved-more { font-size: .6em; margin-right: 5px; }
 .saved-unit { margin-left: 5px; }
-/* "hours" and "saved with FCR" read as one phrase: the same size and weight. */
+.saved-unit:empty { display: none; } /* under $1 million the figure has no unit word */
+/* "million" and "bridged with FCR" read as one phrase: the same size and weight. */
 .saved-unit, .saved-label { font-size: 1rem; font-weight: 700; }
 
 /* Phones: a smaller sign. */

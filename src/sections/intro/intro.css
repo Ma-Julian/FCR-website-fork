@@ -135,7 +135,7 @@
 .intro.is-playing .intro-black { animation: intro-black .5s ease-out forwards; }
 .intro.is-playing .intro-counter { animation: intro-count-in .3s ease-out .25s both, intro-count-out .35s ease-in 2.35s forwards; }
 .intro.is-playing .intro-dim { animation: intro-in .5s ease-out 2.3s both; }
-/* The time-saved sign above the headline (saved.css) comes in just before it, the same way. */
+/* The "bridged with FCR" sign above the headline (saved.css) comes in just before it, the same way. */
 .intro.is-playing .reveal-0 { animation: intro-reveal .7s cubic-bezier(.2, .8, .2, 1) 2.4s both; }
 .intro.is-playing .reveal-1 { animation: intro-reveal .7s cubic-bezier(.2, .8, .2, 1) 2.55s both; }
 .intro.is-playing .reveal-2 { animation: intro-reveal .7s cubic-bezier(.2, .8, .2, 1) 2.8s both; }
