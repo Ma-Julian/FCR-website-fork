@@ -6,13 +6,14 @@ import { logs, blockAt } from '../lib/rpc.mjs'
 
 const ETH_RPC = process.env.ETH_RPC || 'https://rpc.mevblocker.io' // serves old logs without a key
 const GNO_RPC = process.env.GNO_RPC || 'https://rpc.gnosischain.com'
+const ETH_CHUNK = 10_000 // blocks per eth_getLogs: MEV Blocker refuses wider ranges (Dec 2026), as in lib/opstack.mjs
 
 // Ethereum-side request → Gnosis-side completion, matched by `match`; `key` identifies a transfer.
 async function bridge({ eth, gno, match, key, ok = () => true }, { from, to }) {
   const e = await blockAt(ETH_RPC, from, 12)
   const eTo = to ? (await blockAt(ETH_RPC, to, 12)).block : e.head
   const g = await blockAt(GNO_RPC, from - 3600, 5)
-  const sent = await logs(ETH_RPC, { address: eth.address, topics: [eth.topic] }, e.block, eTo, 50_000)
+  const sent = await logs(ETH_RPC, { address: eth.address, topics: [eth.topic] }, e.block, eTo, ETH_CHUNK)
   const done = await logs(GNO_RPC, { address: gno.address, topics: [gno.topic] }, g.block, g.head, 100_000)
   const ts = (l) => {
     if (!l.blockTimestamp) throw new Error('the RPC returned logs without blockTimestamp')

@@ -6,7 +6,8 @@ let id = 0
 export async function call(url, body) {
   for (let i = 0; ; i++) {
     try {
-      const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+      // A public RPC sometimes never answers; without a timeout one such request stalls the whole run.
+      const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(30_000) })
       const j = await res.json()
       const errs = [j].flat().filter((x) => x.error)
       if (errs.length) throw new Error(errs[0].error.message)
