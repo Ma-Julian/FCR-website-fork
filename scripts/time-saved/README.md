@@ -2,8 +2,8 @@
 
 The transfers that relied on FCR, measured on-chain one by one: how much waiting FCR saved them,
 and what they were worth in US dollars. The value is the hero sign ("≥ $… million bridged with
-FCR") and the Gnosis example's numbers, explained on the docs page `docs/reference/volume.md`; the
-time saved is on `docs/reference/time-saved.md`.
+FCR"); the Gnosis example's numbers show both. The docs explain the value on
+`docs/reference/volume.md` and the time saved on `docs/reference/time-saved.md`.
 
 ```sh
 npm run time-saved                              # new transfers for every integration
