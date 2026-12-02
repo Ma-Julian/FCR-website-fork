@@ -1,5 +1,5 @@
 {
- "checkedOn": "2026-12-01",
+ "checkedOn": "2026-12-02",
  "method": "Lower bound. For every transfer that relied on FCR: the earliest moment the old rule could have let it through, minus when it actually arrived. See scripts/time-saved/README.md.",
  "integrations": [
   {
@@ -8,10 +8,10 @@
    "attribution": "date",
    "fcrSince": "2026-10-07T16:00:00Z",
    "firstFcrDate": "2026-10-07",
-   "measuredUntil": "2026-12-01T05:30:02Z",
+   "measuredUntil": "2026-12-02T05:28:56Z",
    "script": "scripts/time-saved/integrations/gnosis.mjs",
-   "transfers": 2870,
-   "savedSeconds": 2656939,
+   "transfers": 2942,
+   "savedSeconds": 2722837,
    "routes": [
     {
      "id": "amb",
@@ -24,8 +24,8 @@
       "ethereum": "0x4C36d2919e407f0Cc2Ee3c993ccF8ac26d9CE64e",
       "gnosis": "0x75Df5AF045d91108662D8080fD1FEFAd6aA0bb59"
      },
-     "transfers": 2484,
-     "savedSeconds": 2304284,
+     "transfers": 2549,
+     "savedSeconds": 2363844,
      "slowerThanFloor": 5,
      "typicalSeconds": 24,
      "typicalFloorSeconds": 960,
@@ -50,10 +50,10 @@
       "ethereum": "0x4aa42145Aa6Ebf72e164C9bBC74fbD3788045016",
       "gnosis": "0x7301CFA0e1756B71869E93d4e4Dca5c7d0eb0AA6"
      },
-     "transfers": 386,
-     "savedSeconds": 352655,
+     "transfers": 393,
+     "savedSeconds": 358993,
      "slowerThanFloor": 1,
-     "typicalSeconds": 24,
+     "typicalSeconds": 25,
      "typicalFloorSeconds": 936,
      "pending": 0,
      "check": {
@@ -73,7 +73,7 @@
    "attribution": "date",
    "fcrSince": null,
    "firstFcrDate": null,
-   "measuredUntil": "2026-12-01T05:30:02Z",
+   "measuredUntil": "2026-12-02T05:28:56Z",
    "script": "scripts/time-saved/integrations/base.mjs",
    "transfers": 0,
    "savedSeconds": 0,
@@ -96,9 +96,9 @@
      "typicalFloorSeconds": null,
      "pending": 0,
      "check": {
-      "from": "2026-11-01T05:30:02Z",
-      "to": "2026-12-01T05:30:02Z",
-      "transfers": 20531,
+      "from": "2026-11-02T05:28:56Z",
+      "to": "2026-12-02T05:28:56Z",
+      "transfers": 20685,
       "beatFloor": 0,
       "minAboveFloorSeconds": 1,
       "typicalAboveFloorSeconds": 5
