@@ -116,7 +116,8 @@ const collections = {
   'integrations.json'(rows) {
     checkIntegrations(rows, errors)
   },
-  // Time FCR has saved, per integration (a lower bound); refreshed by scripts/time-saved/run.mjs.
+  // Time FCR has saved, per integration (a lower bound), and what those transfers were worth;
+  // refreshed by scripts/time-saved/run.mjs.
   'time-saved.json'(d, all) {
     const n = (v) => Number.isFinite(v)
     if (!d || !Array.isArray(d.integrations)) return errors.push('time-saved.json: needs an "integrations" list')
@@ -133,11 +134,22 @@ const collections = {
       if (!Array.isArray(g.routes) || !g.routes.length) return errors.push(`${at}: needs at least one route`)
       if (g.routes.reduce((s, r) => s + r.savedSeconds, 0) !== g.savedSeconds) errors.push(`${at}: routes don't add up to "savedSeconds"`)
       if (g.routes.reduce((s, r) => s + r.transfers, 0) !== g.transfers) errors.push(`${at}: routes don't add up to "transfers"`)
+      // Values (USD, whole dollars) came later (Dec 2026): data measured before has none, and the
+      // site then leaves the figure out. Where there are values, they cover every route and day.
+      const valued = g.volumeUsd !== undefined
+      const count = (v) => Number.isInteger(v) && v >= 0
+      if (valued && !count(g.volumeUsd)) errors.push(`${at}: "volumeUsd" must be whole dollars`)
+      if (valued && g.routes.reduce((s, r) => s + r.volumeUsd, 0) !== g.volumeUsd) errors.push(`${at}: routes don't add up to "volumeUsd"`)
       const days = all['time-saved-daily.json']?.integrations?.[g.id] || {}
       for (const r of g.routes) {
         // The daily file (for charts) must add up to the totals the site shows.
         const f = (days[r.id] || []).filter((x) => x.fcr).map((x) => x.fcr)
         if (f.reduce((s, x) => s + x.savedSeconds, 0) !== r.savedSeconds || f.reduce((s, x) => s + x.transfers, 0) !== r.transfers) errors.push(`${at} ${r.id}: time-saved-daily.json doesn't add up to the totals`)
+        if (valued) {
+          if (!count(r.volumeUsd) || !count(r.pricedTransfers) || r.pricedTransfers > r.transfers) errors.push(`${at} ${r.id}: needs "volumeUsd" (whole dollars) and "pricedTransfers" (at most "transfers")`)
+          else if (f.some((x) => !count(x.volumeUsd) || !count(x.pricedTransfers))) errors.push(`${at} ${r.id}: every day in time-saved-daily.json needs "volumeUsd" and "pricedTransfers"; measure again (run.mjs does so by itself)`)
+          else if (f.reduce((s, x) => s + x.volumeUsd, 0) !== r.volumeUsd || f.reduce((s, x) => s + x.pricedTransfers, 0) !== r.pricedTransfers) errors.push(`${at} ${r.id}: time-saved-daily.json doesn't add up to "volumeUsd"`)
+        }
         // The floor is only a lower bound if real transfers under the old rule never beat it.
         if (!(r.check?.transfers >= 30)) errors.push(`${at} ${r.id}: needs at least 30 transfers from before the switch to check the baseline`)
         else if (r.check.beatFloor > 0) errors.push(`${at} ${r.id}: ${r.check.beatFloor} transfers before the switch beat the "${r.baseline?.kind}" floor, so it doesn't describe the old rule`)

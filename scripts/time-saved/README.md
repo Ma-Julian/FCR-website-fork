@@ -1,7 +1,9 @@
-# Time saved by FCR
+# Time saved and value bridged with FCR
 
-How much waiting FCR has saved, measured on-chain per transfer. Shown as "Waiting saved" in the
-home page's "Using FCR" band and explained on the docs page `docs/reference/time-saved.md`.
+The transfers that relied on FCR, measured on-chain one by one: how much waiting FCR saved them,
+and what they were worth in US dollars. The value is the hero sign ("≥ $… million bridged with
+FCR") and the Gnosis example's numbers, explained on the docs page `docs/reference/volume.md`; the
+time saved is on `docs/reference/time-saved.md`.
 
 ```sh
 npm run time-saved                              # new transfers for every integration
@@ -17,6 +19,14 @@ result when the data check passes.
   workflow's `env`.
 - `L2_RPS` raises the request rate for L2 lookups (default 20 per second, under Base's public
   limit of 25).
+- `ETH_LOG_RANGE` sets how many blocks Gnosis asks the Ethereum RPC for logs at a time (default
+  10,000, MEV Blocker's limit). Set it with an `ETH_RPC` that allows fewer (rpc.flashbots.net:
+  2,000).
+
+A run that re-measures from scratch (`--full`, or the one-time catch-up when values were added) asks
+the Ethereum RPC for over a hundred log ranges. MEV Blocker may rate-limit that (HTTP 429); the
+scripts then back off and retry, and a run that still fails keeps the last good numbers and tries
+again the next day.
 
 ## The number is a lower bound
 
@@ -43,6 +53,26 @@ How the floor stays a lower bound:
 - **The check:** transfers that did not use FCR are compared with the floor. If even one beat it, the floor doesn't describe
   the old rule, and the data check fails the build.
 
+## The value is a lower bound too
+
+For every transfer from Ethereum that used FCR:
+
+**value = the token it carried × its USD price when it started**
+
+- **Tokens:** `fetch()` reports each transfer's `token` (its address on Ethereum, `'eth'` for ETH
+  itself) and `amount` (the raw integer). Only the tokens in `lib/tokens.mjs` count; any other
+  token, or a message without one, counts as $0, so an illiquid or mispriced token can't inflate the
+  total. Each run prints the unlisted tokens it saw, most used first, so the list can grow. Gnosis's
+  listed tokens carried 99.97% of what DefiLlama could price on its two bridges (7 Oct–2 Dec 2026).
+- **Prices:** `lib/prices.mjs` asks DefiLlama's free coins API (no key) for the price nearest to
+  the Ethereum block's timestamp, at most 6 hours away (`/batchHistorical`, a few hundred
+  transfers per request). If a listed token has no price, the integration fails and keeps its last
+  good numbers, so no transfer is counted as $0 for good by accident.
+- **Kept per day:** `volumeUsd` (whole dollars) and `pricedTransfers` (how many carried a listed
+  token), next to the time saved. Data measured before values existed (until 2 Dec 2026) has none;
+  a run re-measures such a route from its first day without them, once, and the site leaves the
+  figure out until then.
+
 ## Which transfers used FCR
 
 Each integration sets `attribution`:
@@ -60,11 +90,12 @@ No per-transfer data. Two files, both written by `run.mjs`:
 
 - `data/time-saved.json`: totals per integration and route. This is what the site and docs show. It also includes:
   - the "typical" time with FCR and the typical floor (each day's median, weighted by its transfers);
+  - the value in USD (`volumeUsd`) and how many transfers carried a listed token (`pricedTransfers`);
   - the check: transfers measured, how many beat the floor, and the closest any came.
 - `data/time-saved-daily.json`: the same per integration, route and day, for charts. One line per day:
 
 ```json
-{"date":"2026-10-20","fcr":{"transfers":28,"savedSeconds":26614,"slowerThanFloor":0,"medianSeconds":22,"medianFloorSeconds":948}}
+{"date":"2026-10-20","fcr":{"transfers":28,"savedSeconds":25841,"slowerThanFloor":0,"medianSeconds":22,"medianFloorSeconds":942,"volumeUsd":361823,"pricedTransfers":23}}
 {"date":"2026-09-20","check":{"transfers":18,"beatFloor":0,"minAboveFloorSeconds":40,"medianAboveFloorSeconds":25000}}
 ```
 
@@ -72,7 +103,7 @@ No per-transfer data. Two files, both written by `run.mjs`:
 - Each run re-measures the **last 3 full days** from the chain, to catch transfers that arrive late, and replaces those days. After missed or failed runs it reaches back to the days still open at the last good run, so the gap is filled.
 - Older days are final.
 - Check days that leave the 30-day window are dropped. FCR days stay.
-- `--full` rebuilds everything from scratch.
+- `--full` rebuilds everything from scratch. A route whose stored days have no values yet is re-measured from the first of them by itself.
 - The data check fails the build if the daily file doesn't add up to the totals.
 
 **What a failure does:** an integration that fails keeps its last good numbers, marked `stale`. The others still
@@ -86,7 +117,9 @@ day. `L2_RPS` and private RPC secrets raise that ceiling.
 ```
 run.mjs                 runs every integration; writes the two data files
 lib/baselines.mjs       the floors
-lib/rpc.mjs             JSON-RPC helpers (retries, chunked eth_getLogs, block by timestamp)
+lib/tokens.mjs          the tokens whose transfers count towards the value
+lib/prices.mjs          their USD prices when each transfer started (DefiLlama)
+lib/rpc.mjs             JSON-RPC helpers (retries, timeouts, chunked eth_getLogs, block by timestamp)
 lib/opstack.mjs         deposits for any OP Stack chain (computes each L2 deposit hash from the
                         Ethereum log, so arrival is one receipt lookup per deposit)
 integrations/<id>.mjs   one file per integration
@@ -113,7 +146,8 @@ export default {
     baseline: { kind: 'blocks', blocks: 15 },  // what it waited for before
     contracts: { ethereum: '0x…' },
     // Completed transfers that started at or after `from` (unix seconds):
-    // { start, end, fcr? }; start/end are block timestamps (other fields are ignored).
+    // { start, end, fcr?, token?, amount? }; start/end are block timestamps; token is the
+    // Ethereum address of what it carried and amount its raw integer (other fields are ignored).
     fetch: async ({ from }) => ({ transfers: [...], pending: 0 }),
   }],
 }

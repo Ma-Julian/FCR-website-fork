@@ -1,4 +1,5 @@
-// Measures how much waiting FCR has saved. Writes two files:
+// Measures the transfers that relied on FCR: how much waiting FCR saved them, and what they were
+// worth. Writes two files:
 //   data/time-saved.json        totals per integration and route (what the site shows)
 //   data/time-saved-daily.json  the same per day, for charts
 // No per-transfer data is kept: a run re-measures the last OPEN_DAYS full days from the chain
@@ -13,6 +14,11 @@
 // so the total is a lower bound (lib/baselines.mjs). Transfers that did NOT use FCR are the check:
 // none may beat the floor, or the baseline doesn't describe the old rule.
 //
+// And what each was worth: the token it carried, at its USD price when it started (lib/prices.mjs),
+// for the tokens listed in lib/tokens.mjs. Other tokens and plain messages count as $0, so the
+// value is a lower bound too. fetch() reports a transfer's token as { token, amount }: the token's
+// address on Ethereum ('eth' for ETH itself) and the raw amount (integer, in its smallest unit).
+//
 // Which transfers used FCR (`attribution`):
 //   'date' (default)  every transfer from `fcrSince` on; the check is the 30 days before it.
 //                     With fcrSince null the integration hasn't switched: only a rolling check.
@@ -24,6 +30,8 @@
 import { readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { baselineOf } from './lib/baselines.mjs'
+import { tokenOf } from './lib/tokens.mjs'
+import { pricesAt } from './lib/prices.mjs'
 
 const here = (p) => fileURLToPath(new URL(p, import.meta.url))
 const CHECK_DAYS = 30
@@ -62,6 +70,9 @@ function summarizeDay(list, inCheck) {
     slowerThanFloor: fcr.filter((x) => x.saved < 0).length,
     medianSeconds: median(fcr.map((x) => x.seconds)),
     medianFloorSeconds: median(fcr.map((x) => x.floor)),
+    // What they were worth, in whole dollars, and how many carried a listed token.
+    volumeUsd: Math.round(fcr.reduce((s, x) => s + (x.usd || 0), 0)),
+    pricedTransfers: fcr.filter((x) => x.usd !== undefined).length,
   }
   if (old.length) d.check = {
     transfers: old.length,
@@ -70,6 +81,22 @@ function summarizeDay(list, inCheck) {
     medianAboveFloorSeconds: median(old.map((x) => x.seconds - x.floor)),
   }
   return d
+}
+
+// Sets x.usd on each transfer that carries a listed token: its amount at the token's USD price when
+// the transfer started. Returns how often each unlisted token turned up, so the list can grow.
+async function value(list) {
+  const listed = []
+  const unlisted = {}
+  for (const x of list) {
+    if (x.token == null) continue
+    const t = tokenOf(x.token)
+    if (t) listed.push([x, t])
+    else unlisted[String(x.token).toLowerCase()] = (unlisted[String(x.token).toLowerCase()] || 0) + 1
+  }
+  const prices = await pricesAt(listed.map(([x, t]) => ({ coin: t.coin, t: x.start })))
+  for (const [x, t] of listed) x.usd = (Number(BigInt(x.amount)) / 10 ** t.decimals) * prices.get(`${t.coin}@${x.start}`)
+  return unlisted
 }
 
 async function measure(integration, prevDays, prevSummary) {
@@ -91,16 +118,23 @@ async function measure(integration, prevDays, prevSummary) {
   for (const route of integration.routes) {
     const base = baselineOf(route.baseline)
     const prev = full ? {} : { ...(prevDays?.[route.id] ? Object.fromEntries(prevDays[route.id].map((d) => [d.date, d])) : {}) }
-    const from = Object.keys(prev).length ? Math.max(firstFetch, reopen) : firstFetch
+    // Days measured before values were added (2 Dec 2026) have no volumeUsd: a run measures the route
+    // again from the first such day, once, so its total value covers every day.
+    const firstOutdated = Object.values(prev).filter((d) => d.fcr && d.fcr.volumeUsd === undefined).map((d) => Date.parse(d.date) / 1000).sort((a, b) => a - b)[0]
+    const outdated = firstOutdated !== undefined
+    const from = Object.keys(prev).length ? Math.max(firstFetch, Math.min(reopen, firstOutdated ?? reopen)) : firstFetch
     const { transfers, pending } = await route.fetch({ from })
     const byDay = {}
+    const fcrTransfers = []
     for (const t of transfers) {
       if (t.start < from) continue
       if (attribution === 'flag' && typeof t.fcr !== 'boolean') throw new Error(`${route.id}: fetch() must mark each transfer fcr: true|false`)
       const floor = base.floor(t.start)
-      const x = { start: t.start, seconds: t.end - t.start, floor, saved: floor - (t.end - t.start), fcr: attribution === 'flag' ? t.fcr : since !== null && t.start >= since }
+      const x = { start: t.start, seconds: t.end - t.start, floor, saved: floor - (t.end - t.start), fcr: attribution === 'flag' ? t.fcr : since !== null && t.start >= since, token: t.token, amount: t.amount }
+      if (x.fcr) fcrTransfers.push(x)
       ;(byDay[dayOf(t.start)] ||= []).push(x)
     }
+    const unlisted = await value(fcrTransfers)
     // Days from `from` on are replaced; older days stay as they were (final).
     const days = Object.fromEntries(Object.entries(prev).filter(([date]) => Date.parse(date) / 1000 + DAY <= from))
     for (const [date, list] of Object.entries(byDay)) {
@@ -124,6 +158,8 @@ async function measure(integration, prevDays, prevSummary) {
       contracts: route.contracts,
       transfers: f.reduce((s, d) => s + d.transfers, 0),
       savedSeconds: f.reduce((s, d) => s + d.savedSeconds, 0),
+      volumeUsd: f.reduce((s, d) => s + d.volumeUsd, 0),
+      pricedTransfers: f.reduce((s, d) => s + d.pricedTransfers, 0),
       slowerThanFloor: f.reduce((s, d) => s + d.slowerThanFloor, 0),
       typicalSeconds: weightedMedian(f.map((d) => [d.medianSeconds, d.transfers])),
       typicalFloorSeconds: weightedMedian(f.map((d) => [d.medianFloorSeconds, d.transfers])),
@@ -138,7 +174,9 @@ async function measure(integration, prevDays, prevSummary) {
       },
     })
     const r = routes.at(-1)
-    console.log(`  ${route.id}: ${r.transfers} with FCR (typical ${r.typicalSeconds ?? '–'} s vs floor ${r.typicalFloorSeconds ?? '–'} s), ${(r.savedSeconds / 3600).toFixed(1)} h saved; check ${r.check.transfers} without (${r.check.beatFloor} beat the floor, closest ${r.check.minAboveFloorSeconds ?? '–'} s above); measured ${transfers.length} from ${iso(from)}, ${pending} pending`)
+    console.log(`  ${route.id}: ${r.transfers} with FCR (typical ${r.typicalSeconds ?? '–'} s vs floor ${r.typicalFloorSeconds ?? '–'} s), ${(r.savedSeconds / 3600).toFixed(1)} h saved, worth $${r.volumeUsd.toLocaleString('en-US')} (${r.pricedTransfers} carried a listed token); check ${r.check.transfers} without (${r.check.beatFloor} beat the floor, closest ${r.check.minAboveFloorSeconds ?? '–'} s above); measured ${transfers.length} from ${iso(from)}${outdated ? ' (again, to add values)' : ''}, ${pending} pending`)
+    const top = Object.entries(unlisted).sort((a, b) => b[1] - a[1])
+    if (top.length) console.log(`    unlisted tokens (counted as $0) in this run: ${top.slice(0, 5).map(([t, n]) => `${t} ×${n}`).join(', ')}${top.length > 5 ? `, and ${top.length - 5} more` : ''}`)
   }
 
   const fcrDays = Object.values(daily).flat().filter((d) => d.fcr).map((d) => d.date).sort()
@@ -153,6 +191,7 @@ async function measure(integration, prevDays, prevSummary) {
       script: `scripts/time-saved/integrations/${integration.id}.mjs`,
       transfers: routes.reduce((s, r) => s + r.transfers, 0),
       savedSeconds: routes.reduce((s, r) => s + r.savedSeconds, 0),
+      volumeUsd: routes.reduce((s, r) => s + r.volumeUsd, 0),
       routes,
     },
     daily,
@@ -192,7 +231,7 @@ const integrations = [...kept.values()].sort(order)
 const checkedOn = new Date(now * 1000).toISOString().slice(0, 10)
 writeFileSync(summaryFile, JSON.stringify({
   checkedOn,
-  method: 'Lower bound. For every transfer that relied on FCR: the earliest moment the old rule could have let it through, minus when it actually arrived. See scripts/time-saved/README.md.',
+  method: 'Lower bounds, for every transfer that relied on FCR. Time saved: the earliest moment the old rule could have let it through, minus when it actually arrived. Value: the listed token it carried, at its USD price when it started (DefiLlama); other tokens and plain messages count as $0. See scripts/time-saved/README.md.',
   integrations,
 }, null, 1) + '\n')
 // One line per day, so a day's change is one line in git.
@@ -200,7 +239,7 @@ const dailyOut = integrations.map((i) => `  ${JSON.stringify(i.id)}: {\n` + Obje
   `   ${JSON.stringify(route)}: [\n` + days.map((d) => `    ${JSON.stringify(d)}`).join(',\n') + '\n   ]').join(',\n') + '\n  }').join(',\n')
 writeFileSync(dailyFile, `{\n "checkedOn": ${JSON.stringify(checkedOn)},\n "integrations": {\n${dailyOut}\n }\n}\n`)
 
-for (const i of integrations) console.log(`${i.name}: ${i.transfers} transfers with FCR, at least ${(i.savedSeconds / 3600).toFixed(1)} h saved${i.stale ? ' (STALE)' : ''}`)
+for (const i of integrations) console.log(`${i.name}: ${i.transfers} transfers with FCR, at least ${(i.savedSeconds / 3600).toFixed(1)} h saved, worth at least $${(i.volumeUsd ?? 0).toLocaleString('en-US')}${i.stale ? ' (STALE)' : ''}`)
 if (failed.length) {
   console.error(`Failed: ${failed.join(', ')}. Their previous numbers were kept.`)
   process.exitCode = 1

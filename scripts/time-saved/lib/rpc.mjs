@@ -8,13 +8,15 @@ export async function call(url, body) {
     try {
       // A public RPC sometimes never answers; without a timeout one such request stalls the whole run.
       const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(30_000) })
+      // Rate limited (MEV Blocker answers 429 when a run asks too much): back off for longer.
+      if (res.status === 429) throw Object.assign(new Error(`${new URL(url).host} rate-limited the run (HTTP 429)`), { wait: 15_000 * (i + 1) })
       const j = await res.json()
       const errs = [j].flat().filter((x) => x.error)
       if (errs.length) throw new Error(errs[0].error.message)
       return j
     } catch (e) {
       if (i >= 5) throw e
-      await sleep(3000)
+      await sleep(e.wait || 3000)
     }
   }
 }

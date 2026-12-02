@@ -1,6 +1,6 @@
 {
  "checkedOn": "2026-12-02",
- "method": "Lower bound. For every transfer that relied on FCR: the earliest moment the old rule could have let it through, minus when it actually arrived. See scripts/time-saved/README.md.",
+ "method": "Lower bounds, for every transfer that relied on FCR. Time saved: the earliest moment the old rule could have let it through, minus when it actually arrived. Value: the listed token it carried, at its USD price when it started (DefiLlama); other tokens and plain messages count as $0. See scripts/time-saved/README.md.",
  "integrations": [
   {
    "id": "gnosis",
@@ -8,10 +8,11 @@
    "attribution": "date",
    "fcrSince": "2026-10-07T16:00:00Z",
    "firstFcrDate": "2026-10-07",
-   "measuredUntil": "2026-12-02T05:28:56Z",
+   "measuredUntil": "2026-12-02T15:18:58Z",
    "script": "scripts/time-saved/integrations/gnosis.mjs",
-   "transfers": 2942,
-   "savedSeconds": 2722837,
+   "transfers": 2977,
+   "savedSeconds": 2754972,
+   "volumeUsd": 17536044,
    "routes": [
     {
      "id": "amb",
@@ -24,8 +25,10 @@
       "ethereum": "0x4C36d2919e407f0Cc2Ee3c993ccF8ac26d9CE64e",
       "gnosis": "0x75Df5AF045d91108662D8080fD1FEFAd6aA0bb59"
      },
-     "transfers": 2549,
-     "savedSeconds": 2363844,
+     "transfers": 2584,
+     "savedSeconds": 2395979,
+     "volumeUsd": 15527604,
+     "pricedTransfers": 2134,
      "slowerThanFloor": 5,
      "typicalSeconds": 24,
      "typicalFloorSeconds": 960,
@@ -52,6 +55,8 @@
      },
      "transfers": 393,
      "savedSeconds": 358993,
+     "volumeUsd": 2008440,
+     "pricedTransfers": 393,
      "slowerThanFloor": 1,
      "typicalSeconds": 25,
      "typicalFloorSeconds": 936,
