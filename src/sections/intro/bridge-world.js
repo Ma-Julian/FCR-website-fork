@@ -3,7 +3,8 @@
 // lanes and signs are generated ahead of the camera on a random schedule and removed once
 // passed. The main cables and suspenders are drawn on one canvas behind the 3D scene with
 // the same perspective, because as page elements they were ~400 separately composited
-// layers and most of the cost of every frame.
+// layers and most of the cost of every frame. The girders are drawn there too: as 3D planes
+// they crossed the towers' legs, and Chrome without a graphics card sorted those wrongly.
 
 export const SPAN = 2550 // tower to tower
 const N = 16 // suspenders per span
@@ -12,6 +13,26 @@ const NEAR = -520 // how far behind the camera an object stays drawn (world px)
 const FAR = 7130 // draw distance: three spans from NEAR (a world can ask for a shorter one)
 const FOG_FROM = 4200 // beyond this distance things fade into the haze, gone at FAR
 const TAPER = 900 // a project lane fades in and out over this length, like a lane opening or merging
+
+// The Ethereum logo, outlined across the road in the lane lines' paint, now and then: ethereum.org's
+// diamond (eth-diamond-black.svg) drawn as the edges of its facets. Points are in the logo's own box
+// (ETH_BOX, top point at 0); lines join them.
+const ETH_BOX = [1080, 1758.8]
+const ETH_POINTS = {
+  top: [540, 0], left: [0, 895.7], right: [1080, 895.7], middle: [540, 650.3], base: [540, 1214.8], // upper part
+  chevronLeft: [0, 998.1], chevronRight: [1080, 998.1], chevronTop: [540, 1317], tip: [540, 1758.8], // lower part
+}
+const ETH_LINES = [
+  ['top', 'left'], ['left', 'base'], ['base', 'right'], ['right', 'top'], ['left', 'middle'], ['middle', 'right'], ['top', 'base'],
+  ['chevronLeft', 'tip'], ['tip', 'chevronRight'], ['chevronRight', 'chevronTop'], ['chevronTop', 'chevronLeft'], ['chevronTop', 'tip'],
+]
+// The intro's camera rides so low that a logo laid on the road to scale looks like a spike pointing at
+// you: its near end shows far bigger than its far end. So it is drawn the way the camera should see it at
+// one moment, with its bottom point ETH_FROM ahead and its top point ETH_TO ahead, and mapped back onto
+// the road (where it is long and narrows away from the camera). From that spot it is the logo across the
+// road (ETH_W of the deck's 650), as tall as the low angle allows; then the camera drives over it. Its
+// lines are as wide as the lane lines (ETH_LINE) look at the same depth. The next one is ETH_EVERY on.
+const ETH_W = 560, ETH_FROM = -311, ETH_TO = 1050, ETH_LINE = 6, ETH_EVERY = 6 * SPAN
 
 const smooth = (x) => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t) }
 // 1 up close, easing to 0 at the draw distance, so nothing pops in at the horizon. With a shorter
@@ -25,9 +46,10 @@ function setFog(el, r, fogAt) {
   if (el._fog !== f) { el._fog = f; el.style.setProperty('--fog', f) }
 }
 const PLANE_X = 325 // cable / suspender / girder plane
-const DECK_TOP = 70
+const DECK_TOP = 70 // the girders' top edge, where the suspenders end
+const ROAD_Y = 100 // the road's surface (the deck plane)
 const CABLE_W = 10, SUSP_W = 3 // thickness in world px
-const CABLE = '#F05F36', SUSP = '#F05F36' // drawn on a canvas, so not from CSS: the site's orange
+const CABLE = '#F05F36', SUSP = '#F05F36', GIRDER = '#F05F36' // drawn on a canvas, so not from CSS: the site's orange
 const PERSPECTIVE = 700, ORIGIN_Y = 0.42 // .br-cam's perspective and perspective-origin
 const DASH = 600 // lane-dash pattern repeat (see .br-dash)
 export const EDGES = [-325, -217, -108, 0, 108, 217, 325] // lane edges, left to right
@@ -71,7 +93,10 @@ function plane(cls, x, w, y, bg, near, far) {
 // the game draw them as near as the deck reaches, so they run off the screen's edges with it.
 // `spans` is how many spans ahead are drawn: 3 by default, or 2 for a lighter scene (phones), where
 // the deck, girders, lanes and cables are a third shorter and one tower fewer is on screen.
-export function createWorld(container, { destinations, routes, rng = Math.random, near = 650, nearDrawn = NEAR, spans = 3 }) {
+// `logoAt` outlines the Ethereum logo across the road, every ETH_EVERY, the first placed so that the
+// camera sees it as drawn (see ETH_FROM) when it has travelled logoAt. Only the intro does: its camera
+// is the one it is drawn for.
+export function createWorld(container, { destinations, routes, rng = Math.random, near = 650, nearDrawn = NEAR, spans = 3, logoAt = null }) {
   const far = spans * SPAN + NEAR, poolLen = spans * SPAN // the towers repeat every `spans` spans
   const fogAt = fogFor(far)
   // ---- static deck ----
@@ -79,7 +104,12 @@ export function createWorld(container, { destinations, routes, rng = Math.random
   // Lane dashes are one DASH longer than the deck at the near end and slide by transform,
   // so they never need repainting.
   for (let e = 1; e < EDGES.length - 1; e++) html += plane('br-dash', EDGES[e] - 3, 6, 99, '', near + DASH, far)
-  for (const x of [-PLANE_X, PLANE_X]) html += `<div class="br-girder" style="width:${far + 220 + near}px;transform:translate3d(${x}px,70px,${near}px) rotateY(90deg)"></div>`
+  // The Ethereum logo, between the deck and the dashes: a camera-fixed window over the deck, from as near
+  // as the deck reaches to the draw distance, with the logo sliding inside it; the window cuts it off
+  // before it reaches the viewer's eye. One logo is enough: the next one is further on than the window.
+  if (logoAt !== null) {
+    html += `<div class="br-eth" style="width:${2 * PLANE_X}px;height:${far + near}px;transform:translate3d(${-PLANE_X}px,99.2px,${near}px) rotateX(-90deg)">${ETH.svg}</div>`
+  }
 
   // ---- pooled towers ----
   const pool = [] // { el, base }
@@ -89,7 +119,8 @@ export function createWorld(container, { destinations, routes, rng = Math.random
   container.querySelectorAll('.br-carrier').forEach((el) => pool.push({ el, base: Number(el.dataset.base) }))
   const dashes = [...container.querySelectorAll('.br-dash')].map((el) => ({ el, base: el.style.transform }))
   const layer = container.querySelector('.br-features')
-  const cables = createCables(container, Math.max(NEAR, nearDrawn), { cable: CABLE, susp: SUSP, far, fogAt })
+  const eth = container.querySelector('.br-eth-mark')
+  const cables = createCables(container, Math.max(NEAR, nearDrawn), { cable: CABLE, susp: SUSP, girder: GIRDER, far, fogAt, near, deckFar: far + 220 })
   const fogMask = fogMaskFor(far, fogAt)
 
   // ---- random schedule of lanes and signs, on mid-span gantry slots ----
@@ -162,6 +193,14 @@ export function createWorld(container, { destinations, routes, rng = Math.random
     }
     const shift = ` translateY(${((DASH - (d % DASH)) % DASH).toFixed(1)}px)`
     for (const { el, base } of dashes) el.style.transform = base + shift
+    // the logo: the first one the camera hasn't driven over yet, fading in from the haze
+    if (eth) {
+      const first = logoAt + ETH_FROM // where the first logo's bottom point lies
+      const k = Math.max(0, Math.floor((d - near - first - ETH.end) / ETH_EVERY) + 1)
+      const r = first + k * ETH_EVERY - d // its bottom point, this far ahead
+      eth.style.transform = `translateY(${(r + near + ETH.start).toFixed(1)}px)`
+      setFog(eth, r, fogAt)
+    }
     // features: plan ahead, place, and drop what has passed
     plan(Math.floor((d + far) / SPAN) + 1)
     for (let i = features.length - 1; i >= 0; i--) {
@@ -197,11 +236,51 @@ function taperMask(len) {
     .concat([1, 0.75, 0.5, 0.25, 0].map((k) => `rgba(0,0,0,${smooth(k).toFixed(3)}) ${(len - k * t).toFixed(1)}px`)))
 }
 
+// The Ethereum logo as it lies on the road: one svg path of thin shapes, the lines and their round joins.
+// Each is drawn where the camera, with the logo's bottom point ETH_FROM ahead, should see it: down the
+// screen evenly from the top point (ETH_TO ahead) to the bottom point (on screen the road's depth is
+// linear in the perspective scale s), across at the logo's width, which spans ETH_W at its side corners,
+// and as wide as a lane line looks at that depth. Then every corner is mapped back onto the road, where
+// straight edges stay straight. In the svg, x runs across the road and y away from the camera; `start`
+// and `end` are how far its near and far edges lie beyond the logo's bottom point.
+function ethLogo() {
+  const H = 99.2 // the logo's plane, below the camera
+  const scale = (r) => PERSPECTIVE / (PERSPECTIVE + r)
+  const sTop = scale(ETH_TO), sBottom = scale(ETH_FROM)
+  const sAt = (v) => sTop + (v / ETH_BOX[1]) * (sBottom - sTop)
+  const sCorner = sAt(895.7) // at the side corners
+  const screen = ([u, v]) => [(u / ETH_BOX[0] - 0.5) * ETH_W * sCorner, H * sAt(v)] // from the centre line, below the horizon
+  const half = (Y) => (ETH_LINE / 2) * (Y / H)
+  const road = ([X, Y]) => { const s = Y / H; return [X / s, PERSPECTIVE / s - PERSPECTIVE - ETH_FROM] }
+  const shapes = ETH_LINES.map(([a, b]) => {
+    const A = screen(ETH_POINTS[a]), B = screen(ETH_POINTS[b])
+    const l = Math.hypot(B[0] - A[0], B[1] - A[1]), nx = (A[1] - B[1]) / l, ny = (B[0] - A[0]) / l
+    const hA = half(A[1]), hB = half(B[1])
+    return [[A[0] + nx * hA, A[1] + ny * hA], [B[0] + nx * hB, B[1] + ny * hB], [B[0] - nx * hB, B[1] - ny * hB], [A[0] - nx * hA, A[1] - ny * hA]]
+  })
+  for (const p of Object.values(ETH_POINTS)) {
+    const [X, Y] = screen(p), h = half(Y)
+    shapes.push(Array.from({ length: 12 }, (_, i) => [X + h * Math.cos((i * Math.PI) / 6), Y + h * Math.sin((i * Math.PI) / 6)]))
+  }
+  const onRoad = shapes.map((pts) => {
+    const q = pts.map(road)
+    const area = q.reduce((t, [x, y], i) => { const [x2, y2] = q[(i + 1) % q.length]; return t + x * y2 - x2 * y }, 0)
+    return area < 0 ? q.reverse() : q // all one way round, so the shapes add up where they overlap
+  })
+  const all = onRoad.flat()
+  const x0 = Math.min(...all.map((p) => p[0])), x1 = Math.max(...all.map((p) => p[0]))
+  const y0 = Math.min(...all.map((p) => p[1])), y1 = Math.max(...all.map((p) => p[1]))
+  const d = onRoad.map((q) => `M${q.map(([x, y]) => `${(x - x0).toFixed(1)} ${(y - y0).toFixed(1)}`).join('L')}Z`).join('')
+  const svg = `<svg class="br-eth-mark" width="${Math.ceil(x1 - x0)}" height="${Math.ceil(y1 - y0)}" style="left:${(PLANE_X + x0).toFixed(1)}px" aria-hidden="true"><path d="${d}"/></svg>`
+  return { svg, start: y0, end: y1 }
+}
+const ETH = ethLogo()
+
 // ---- main cables and suspenders on a canvas behind the 3D world ----
 // Points are projected with the same math the browser uses for the page elements: the camera
 // (.br-cam) has perspective PERSPECTIVE with its origin at (50%, 42%) of the scene, where the
 // world element also sits, and the world is offset by the translate3d in its inline transform.
-function createCables(worldEl, rMin, { cable, susp, far, fogAt }) {
+function createCables(worldEl, rMin, { cable, susp, girder, far, fogAt, near, deckFar }) {
   const cam = worldEl.parentElement
   const host = cam.parentElement
   let canvas = host.querySelector(':scope > .br-cables')
@@ -276,6 +355,18 @@ function createCables(worldEl, rMin, { cable, susp, far, fogAt }) {
           ctx.fill()
         }
         ua = ub; ra = rb; ya = yb
+      }
+      // girder: the strip of its face that shows above the road, from as near as the deck reaches to where the deck
+      // ends, without haze, like the deck. The towers' legs, the gantry posts and everything on the road are drawn
+      // over it, which is right: they stand in front of it, or (the legs' outer halves) are the same orange.
+      const rN = Math.max(-near, tz - PERSPECTIVE + 2) // not behind the eye
+      const g = [pt(DECK_TOP, rN), pt(DECK_TOP, deckFar), pt(ROAD_Y, deckFar), pt(ROAD_Y, rN)]
+      if (g.every(Boolean)) {
+        ctx.globalAlpha = 1
+        ctx.fillStyle = girder
+        ctx.beginPath()
+        ctx.moveTo(g[0][0], g[0][1]); ctx.lineTo(g[1][0], g[1][1]); ctx.lineTo(g[2][0], g[2][1]); ctx.lineTo(g[3][0], g[3][1])
+        ctx.fill()
       }
     }
     ctx.globalAlpha = 1

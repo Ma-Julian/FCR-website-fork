@@ -37,9 +37,13 @@
 .wt-tip-grid .is-fcr { color: var(--accent-ink); font-weight: 700; }
 .wt-tip-foot { margin: 10px 0 0; color: var(--muted); font-size: .8125rem; }
 
+.wt-name-short { display: none; }
 @media (max-width: 640px) {
   .wt { --name: 6.6rem; --value: 5rem; --gap: .5rem; }
   .wt-name { font-size: .85rem; }
+  /* The short name where waits.json gives one (waits.js), the full name kept for screen readers. */
+  .wt-name-full { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .wt-name-short { display: inline; }
   .wt-value { font-size: .8rem; }
 }
 /* Until the chart first comes into view, its bars wait empty (waits.js grows them in). */

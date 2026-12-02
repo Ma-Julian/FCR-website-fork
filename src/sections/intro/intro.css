@@ -30,14 +30,22 @@
 .br-run-strip { position: absolute; left: 0; top: 0; width: 100%; will-change: transform; }
 .br-run-tint { position: absolute; left: 2px; top: 0; height: 100%; background: rgba(240, 95, 54, .35); }
 .br-run-line { position: absolute; top: 0; width: 14px; height: 100%; background: linear-gradient(90deg, #CFC9BD 0 5px, transparent 5px 9px, #CFC9BD 9px 14px); }
-.br-girder { position: absolute; left: 0; top: 0; width: 8000px; height: 58px; transform-origin: 0 0; background: linear-gradient(180deg, #F05F36 0 30px, #E5532A 30px 58px); }
+/* The Ethereum logo outlined across the road (bridge-world.js), in the lane lines' paint: a camera-fixed window over
+   the deck, with the logo sliding inside it and fading in from the haze. */
+.br-eth { position: absolute; left: 0; top: 0; overflow: hidden; transform-origin: 50% 0; transform-style: flat; }
+.br-eth-mark { position: absolute; top: 0; max-width: none; fill: #CFC9BD; opacity: var(--fog, 1); will-change: transform; }
 /* Distance haze: intro's bridge-world.js sets --fog per moving carrier; only flat leaves take it. */
 .br-tower, .br-post, .br-beam, .br-sign { opacity: var(--fog, 1); }
 
+/* The legs stand on the girders (drawn on the cables' canvas, bridge-world.js). They used to reach 300 px under the road,
+   and their inner halves, which stand on the road, showed below the girders. Now each half ends inside the girders' band,
+   seen from the intro's camera and from the game's higher one: the half on the road side (x ±288 to ±325) at the girders'
+   top (1170 px down the leg), the outer half at the road (1200). Cut by the clip path only, with the taper they had: an
+   element ending on the road's plane loses its lower part in Chrome without a graphics card, one crossing it doesn't. */
 .br-tower { position: absolute; left: -364px; top: -1100px; width: 728px; height: 1500px; }
-.br-leg { position: absolute; top: 0; width: 78px; height: 1500px; clip-path: polygon(14% 0, 86% 0, 100% 100%, 0 100%); background: #F05F36; }
-.br-leg-l { left: 0; }
-.br-leg-r { right: 0; }
+.br-leg { position: absolute; top: 0; width: 78px; height: 1500px; background: #F05F36; }
+.br-leg-l { left: 0; clip-path: polygon(14% 0, 86% 0, 96.92% 1170px, 50% 1170px, 50% 1200px, 2.8% 1200px); }
+.br-leg-r { right: 0; clip-path: polygon(14% 0, 86% 0, 97.2% 1200px, 50% 1200px, 50% 1170px, 3.08% 1170px); }
 .br-saddle { position: absolute; top: -52px; width: 70px; height: 56px; border-radius: 30px 30px 4px 4px; background: #E5532A; }
 .br-strut { position: absolute; left: 68px; right: 68px; background: #E5532A; }
 
@@ -64,14 +72,22 @@
 }
 .intro-titles h1 { margin: 0; font-size: clamp(2.6rem, 7.2vw, 6rem); line-height: 1; font-weight: 900; letter-spacing: -.03em; text-wrap: balance; }
 .intro-titles h1 span { display: block; }
-/* Phones: each sentence takes two lines anyway, so set them larger and part them with a gap, so the
-   two read as two statements rather than four lines of one. 14.5vw keeps "The security" on one line. */
+/* Phones: one line per sentence, as on wider screens. Four lines of big type were too much on a phone
+   (Julian, 1 Dec 2026), so the size follows the width: "The security you trust." is about 10.3em wide in
+   San Francisco at this weight, and 11 leaves room for wider system fonts. 60px is the frame and the
+   padding on both sides. If a font is wider still, a sentence wraps, balanced, onto two lines. */
 @media (max-width: 600px) {
-  .intro-titles h1 { font-size: clamp(2.6rem, 14.5vw, 3.75rem); }
-  .intro-titles h1 span + span { margin-top: .3em; }
+  .intro-titles h1 { font-size: min(calc((100vw - 60px) / 11), 2.6rem); line-height: 1.08; }
 }
 .intro-titles p { margin: .4rem 0 0; max-width: 46rem; font-size: clamp(1.05rem, 1.7vw, 1.4rem); line-height: 1.45; font-weight: 500; color: var(--text); text-wrap: balance; }
 .intro-titles p strong { color: var(--accent-ink); font-weight: 800; font-size: 1.25em; white-space: nowrap; }
+/* Phones: the subhead in two lines instead of three. Its last clause, ", backed by its validator set",
+   shows from 601px; on phones the tagline's "The security you trust." carries it (Julian, 1 Dec 2026). */
+@media (max-width: 600px) {
+  .intro-titles p { font-size: 1rem; }
+  .intro-titles p strong { font-size: 1.15em; }
+  .intro-sub-more { display: none; }
+}
 .intro-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; margin-top: 1rem; }
 
 .intro-counter {
@@ -93,6 +109,13 @@
 .intro-next svg { animation: intro-bob 1.2s ease-out infinite; }
 @keyframes intro-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(8px); } }
 @media (prefers-reduced-motion: reduce) { .intro-next svg { animation: none; } }
+
+/* The hint at the F+C+R game (index.html; trigger.js unhides it). Wider screens: under the FCR logo, at the
+   header's padding. Phones: centred above "See what changes for you", whose link and arrow stand 61px tall. */
+.intro-egg { position: absolute; top: calc(var(--header-h) - 6px); left: max(24px, env(safe-area-inset-left, 0px)); margin: 0; font-size: .875rem; line-height: 1.5; color: var(--muted); }
+@media (max-width: 600px) {
+  .intro-egg { top: auto; left: 16px; right: 16px; bottom: calc(max(16px, env(safe-area-inset-bottom, 0px)) + 61px + 8px); text-align: center; }
+}
 
 /* ---------- the sequence (classes set by intro.js) ---------- */
 @keyframes intro-black { from { opacity: 1 } to { opacity: 0 } }
@@ -117,6 +140,7 @@
 .intro.is-playing .reveal-1 { animation: intro-reveal .7s cubic-bezier(.2, .8, .2, 1) 2.55s both; }
 .intro.is-playing .reveal-2 { animation: intro-reveal .7s cubic-bezier(.2, .8, .2, 1) 2.8s both; }
 .intro.is-playing .intro-foot { animation: intro-in .6s ease-out 3.4s both; }
+.intro.is-playing .intro-egg { animation: intro-in .6s ease-out 3.6s both; }
 .intro.is-paused * { animation-play-state: paused !important; }
 .intro.is-still .intro-dim, .intro.is-still .intro-foot { opacity: 1; }
 .intro.is-still .intro-counter { display: none; }

@@ -45,6 +45,7 @@ docs/                  the docs at /docs/ (VitePress): one Markdown file per pag
 data/                  the curated "databases", one JSON file per collection
 scripts/
   validate-data.mjs    checks every data file before each build
+  share-image/         renders the social image (public/og-fcr.png) from the built hero
 public/                copied as-is (favicon, social image, brand files, robots.txt)
 ```
 
@@ -99,6 +100,8 @@ Add an entry to `data/waits.json`:
 - `scripts/waits/` has the script that measures OP Stack chains on chain and the latest results.
 - The name must match the entry in `lists.json`. With a source the footnote cites it; without
   one the build prints a warning on every deploy.
+- `short` (optional) is the name the waits chart shows on phones, where its name column is narrow,
+  e.g. `"short": "Robinhood"` for Robinhood Chain. The tooltip and screen readers keep the full name.
 
 ### Adding a collection
 
