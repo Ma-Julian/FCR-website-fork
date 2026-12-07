@@ -1,5 +1,5 @@
 {
- "checkedOn": "2026-12-06",
+ "checkedOn": "2026-12-07",
  "method": "Lower bound. For every transfer that relied on FCR: the earliest moment the old rule could have let it through, minus when it actually arrived. See scripts/time-saved/README.md.",
  "integrations": [
   {
@@ -8,10 +8,10 @@
    "attribution": "date",
    "fcrSince": "2026-10-07T16:00:00Z",
    "firstFcrDate": "2026-10-07",
-   "measuredUntil": "2026-12-06T05:21:29Z",
+   "measuredUntil": "2026-12-07T05:24:38Z",
    "script": "scripts/time-saved/integrations/gnosis.mjs",
-   "transfers": 3289,
-   "savedSeconds": 3042316,
+   "transfers": 3380,
+   "savedSeconds": 3125979,
    "routes": [
     {
      "id": "amb",
@@ -24,8 +24,8 @@
       "ethereum": "0x4C36d2919e407f0Cc2Ee3c993ccF8ac26d9CE64e",
       "gnosis": "0x75Df5AF045d91108662D8080fD1FEFAd6aA0bb59"
      },
-     "transfers": 2873,
-     "savedSeconds": 2662274,
+     "transfers": 2959,
+     "savedSeconds": 2741257,
      "slowerThanFloor": 5,
      "typicalSeconds": 24,
      "typicalFloorSeconds": 960,
@@ -50,8 +50,8 @@
       "ethereum": "0x4aa42145Aa6Ebf72e164C9bBC74fbD3788045016",
       "gnosis": "0x7301CFA0e1756B71869E93d4e4Dca5c7d0eb0AA6"
      },
-     "transfers": 416,
-     "savedSeconds": 380042,
+     "transfers": 421,
+     "savedSeconds": 384722,
      "slowerThanFloor": 1,
      "typicalSeconds": 24,
      "typicalFloorSeconds": 930,
@@ -73,7 +73,7 @@
    "attribution": "date",
    "fcrSince": null,
    "firstFcrDate": null,
-   "measuredUntil": "2026-12-06T05:21:29Z",
+   "measuredUntil": "2026-12-07T05:24:38Z",
    "script": "scripts/time-saved/integrations/base.mjs",
    "transfers": 0,
    "savedSeconds": 0,
@@ -96,9 +96,9 @@
      "typicalFloorSeconds": null,
      "pending": 0,
      "check": {
-      "from": "2026-11-06T05:21:29Z",
-      "to": "2026-12-06T05:21:29Z",
-      "transfers": 29847,
+      "from": "2026-11-07T05:24:38Z",
+      "to": "2026-12-07T05:24:38Z",
+      "transfers": 25625,
       "beatFloor": 0,
       "minAboveFloorSeconds": 1,
       "typicalAboveFloorSeconds": 5
