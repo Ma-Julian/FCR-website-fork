@@ -102,6 +102,10 @@
     {
       "name": "Tenderly",
       "url": "https://tenderly.co/"
+    },
+    {
+      "name": "Validation Cloud",
+      "url": "https://www.validationcloud.io/node"
     }
   ],
   "proof": [

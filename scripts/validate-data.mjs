@@ -245,7 +245,7 @@ const collections = {
     // RPC services that serve FCR: a name and their site. The home page lists them and the docs page reads them.
     // List a provider only once it has said it's OK to be named (issue #29); the list may be empty.
     // One that serves FCR on a testnet only gets "status": "testnet" and a "detail" naming the network; it shows as
-    // "Testing" and isn't counted in the Readiness subheader ("… and three RPC providers serve it", pages/index.html).
+    // "Testing" and isn't counted in the Readiness subheader ("… and four RPC providers serve it", pages/index.html).
     // Once it serves FCR on mainnet, drop both fields and update that count and public/llms.txt.
     if (!Array.isArray(r.rpc)) errors.push('ready.json: "rpc" must be a list (it may be empty)')
     else {
